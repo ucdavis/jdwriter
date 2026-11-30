@@ -91,8 +91,9 @@ public sealed partial class IngestPipeline
         {
             ct.ThrowIfCancellationRequested();
 
-            var rec = HrtmsParser.Parse(
-                await File.ReadAllTextAsync(Path.Combine(corpusDir, rel), ct), rel);
+            // Cleaned before parsing: these records feed the class build and its model calls.
+            var html = await File.ReadAllTextAsync(Path.Combine(corpusDir, rel), ct);
+            var rec = HrtmsParser.Parse(PersonalInfo.Remove(html).Text, rel);
 
             var sup = index.SupersededBy(rec.UcJobCode);
             if (sup is not null)

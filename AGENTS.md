@@ -94,6 +94,17 @@ request and sent straight back — never stored, never logged. The campus form a
 the former incumbent, so neither does this. The magic wand sends the AI only the position, the
 request and the author's notes for that one narrative.
 
+**Personal details are never sent to the AI or stored** (decided 2026-11-30). `PersonalInfo` removes
+what a pattern can find reliably: labelled person fields (Employee Name, Incumbent, Prepared by,
+Employee ID), a name leading a supervisor/reports-to field, a name before an email, and any email,
+phone number, SSN or UCPath employee ID. Position numbers are kept (they are part of the JD
+process). Names inside sentences are left alone on purpose, so buildings and programs are not
+removed by mistake. Text is cleaned before any model call (Classify, document import, the corpus scan), and
+`AppDbContext` cleans every save of JD text, anything built from it, and kept originals
+(`StoredPersonalInfo`). A Word original is cleaned in place, including its author metadata; a PDF
+is kept as its cleaned text. Authored JDs in progress and the official standards are out of scope.
+Data stored earlier is swept once at startup per `StoredPersonalInfo.SweptVersion`.
+
 **Problem reports** (decided 2026-10-28): CRU hosts JDWriter and carries its Azure costs, but not
 its support. The footer's "Report a problem" goes to the app's own admins (Back end → Reports), never
 to CRU's help desk. Reports — kind, message, page path (no query string), browser, sender — live in
