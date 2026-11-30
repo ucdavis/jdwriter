@@ -315,6 +315,8 @@ export type ClassifyResponse = {
   /** Job code the submission was saved to the corpus under; null when not filed. */
   filedUnder?: string | null;
   matches: ClassifyMatch[];
+  /** Personal details removed from the description before the AI read it or it was saved. */
+  personalInfoRemoved?: number;
   verdict: ClassifyVerdict;
   verdictNote: string;
 };

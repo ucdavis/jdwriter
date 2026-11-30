@@ -132,6 +132,14 @@ public sealed partial class CorpusDocuments
             return outcome;
         }
 
+        // Personal details go before anything reads it: the layout parser, the AI and the kept
+        // original. Identity (above) is the words as uploaded, so the same file is still a duplicate.
+        var text = PersonalInfo.Remove(extraction.Text).Text;
+        if (kind == DocKind.Docx)
+        {
+            bytes = WordPersonalInfo.Remove(bytes).Bytes;
+        }
+
         var index = await _titleCodes.GetAsync(ct);
 
         // A recognized layout — an HRTMS export saved as Word — is parsed straight from the
@@ -141,7 +149,7 @@ public sealed partial class CorpusDocuments
             return await FileParsedAsync(outcome, parsed, name, bytes, sha, index, userId, ct);
         }
 
-        var stated = StatedTitle(extraction.Text, index);
+        var stated = StatedTitle(text, index);
         if (stated.Code is null)
         {
             return Failed(outcome, stated.Problem!);
@@ -166,7 +174,7 @@ public sealed partial class CorpusDocuments
         DistilledJd distilled;
         try
         {
-            distilled = await _classifier.DistillAsync(extraction.Text, ct);
+            distilled = await _classifier.DistillAsync(text, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

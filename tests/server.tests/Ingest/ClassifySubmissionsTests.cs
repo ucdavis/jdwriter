@@ -166,4 +166,30 @@ public class ClassifySubmissionsTests
         jd.Qualifications.Should().Contain(q => q.Kind == JdQualificationKind.Education && q.Text == "Bachelor's degree; or equivalent experience");
         jd.Qualifications.Should().Contain(q => q.Kind == JdQualificationKind.KsaMin && q.Text == "Statistics.");
     }
+
+    [Fact]
+    public async Task Personal_details_are_never_filed()
+    {
+        using var db = TestDbContextFactory.CreateInMemory();
+        var filer = new ClassifySubmissions(db, new Titles());
+
+        await filer.FileAsync(
+            "Employee Name: Jane Doe\nEmployee ID: 10234567\nWe need an evaluation analyst. Questions: jdoe@example.edu",
+            Ranked("007399", "Project Policy Anl 4"), null);
+
+        var original = Encoding.UTF8.GetString((await db.CorpusUploads.SingleAsync()).Content);
+        original.Should().NotContain("Jane Doe").And.NotContain("10234567").And.NotContain("jdoe@");
+        original.Should().Contain("We need an evaluation analyst", "the description itself is kept");
+    }
+
+    [Fact]
+    public async Task An_exports_position_number_is_kept()
+    {
+        using var db = TestDbContextFactory.CreateInMemory();
+        var filer = new ClassifySubmissions(db, new Titles());
+
+        await filer.FileAsync(Export("004724", "40000003", "Field Hand"), Ranked("009605", "Lab Ast 1"), null);
+
+        (await db.JobDescriptions.SingleAsync()).UcPathPositionNumber.Should().Be("40000003");
+    }
 }

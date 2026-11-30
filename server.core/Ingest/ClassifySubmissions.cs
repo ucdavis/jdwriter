@@ -39,6 +39,9 @@ public sealed partial class ClassifySubmissions
     public async Task<string?> FileAsync(
         string description, Classification result, int? userId, CancellationToken ct = default)
     {
+        // The endpoint cleans the description before the AI sees it; cleaning again here (a no-op on
+        // clean text) means no caller can file personal details by passing the raw text.
+        description = PersonalInfo.Remove(description).Text;
         var bytes = Encoding.UTF8.GetBytes(description);
         var sha = Convert.ToHexStringLower(SHA256.HashData(bytes));
         if (await _db.CorpusUploads.AnyAsync(u => u.Sha256 == sha, ct))
