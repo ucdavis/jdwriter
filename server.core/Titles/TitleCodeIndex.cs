@@ -51,15 +51,19 @@ public sealed partial class TitleCodeIndex
     /// current, and treating it as a union would refile 118 JDs under the wrong class); EX marks
     /// exempt medical-center professions; LD and PD are lead and per-diem variants.
     ///
-    /// GF (grandfathered) is stripped from the base too, as the POC did, so a GF variant is a
-    /// second candidate in its group and the group is reported as ambiguous rather than guessed —
-    /// which is why "RSCH AND DEV ENGR 4" (with an in-use "... TX GF") is not paired.
+    /// GF (grandfathered) is stripped from the base too, as the POC did, so a grandfathered code
+    /// lands in its title's group. It is never a successor: it exists for incumbents kept on old
+    /// terms, and JDWriter writes new job descriptions, which always go under the new code. So
+    /// "RSCH AND DEV ENGR 4" and "RSCH AND DEV ENGR 4 TX GF" both retire into "... 4 TX".
     /// </summary>
     [GeneratedRegex(@"\s+(RP|CX|TX|RX|HX|SV|GF)\b", RegexOptions.IgnoreCase)]
     private static partial Regex UnionSuffix();
 
     [GeneratedRegex(@"\b(RP|CX|TX|RX|HX|SV)\b", RegexOptions.IgnoreCase)]
     private static partial Regex IsUnionTitle();
+
+    [GeneratedRegex(@"\bGF\b", RegexOptions.IgnoreCase)]
+    private static partial Regex IsGrandfathered();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
@@ -92,6 +96,14 @@ public sealed partial class TitleCodeIndex
         }
 
         (_supersessions, _ambiguousSupersessions, _supersededFrom) = DeriveSupersessions(_all);
+
+        // A successor holds its predecessor's positions, so it is in use even where the reference
+        // has not yet seen it on payroll (see DeriveSupersessions).
+        var successors = _supersessions.Select(s => Pad(s.ToCode)).ToHashSet(StringComparer.Ordinal);
+        foreach (var t in _all)
+        {
+            t.InheritsPayroll = successors.Contains(Pad(t.Code));
+        }
     }
 
     /// <summary>Every row in the reference.</summary>
@@ -186,8 +198,19 @@ public sealed partial class TitleCodeIndex
     /// This CANNOT be inferred from the JD corpus: exports under a superseded code still read
     /// "99 - Non-Represented (PPSM)" because they predate the accretion. Nor does a union code
     /// imply supersession — most represented titles have no suffixed variant and are current.
-    /// The only reliable signal is a base title holding BOTH an in-use non-represented code and an
-    /// in-use suffixed one.
+    /// The signal is a base title holding an in-use non-represented code and a suffixed one.
+    ///
+    /// The suffixed code need NOT be on payroll in the reference. Its payroll list is a snapshot,
+    /// and an accretion that postdates it leaves the new code looking merely possible while the old
+    /// one looks live: "ADVOCATE 4" (004019) beside a matrix-only "ADVOCATE 4 SV" (004980). Requiring
+    /// both on payroll kept 74 such classes apart from their union successors. A suffixed code an
+    /// admin has marked inactive is never a successor, and when the base has in-use suffixed codes,
+    /// only those are candidates — a matrix-only variant beside them changes nothing.
+    ///
+    /// A grandfathered (GF) code is never a successor either, and it retires into the new union
+    /// code along with the plain one, whether or not a plain code is on payroll. A GF code with no
+    /// new code beside it ("BEH HEALTH PSYCH PROFL 4 HX GF") is the only code for its title and is
+    /// left alone.
     /// </summary>
     private static (List<Supersession>, List<string>, Dictionary<string, Supersession>) DeriveSupersessions(
         List<TitleCode> all)
@@ -200,8 +223,11 @@ public sealed partial class TitleCodeIndex
 
         foreach (var t in all)
         {
-            // A code nobody is paid under cannot supersede anything.
-            if (!t.IsInUse)
+            // A code nobody is paid under has nothing to retire. A union code may succeed one
+            // anyway, and a grandfathered code is swept into its successor either way, unless an
+            // admin has said the code is not used here.
+            var marked = IsUnionTitle().IsMatch(t.Title) || IsGrandfathered().IsMatch(t.Title);
+            if (!t.IsInUse && (!marked || t.ActiveOverride == false))
             {
                 continue;
             }
@@ -224,27 +250,33 @@ public sealed partial class TitleCodeIndex
         foreach (var b in order)
         {
             var group = byBase[b];
-            var reps = group.Where(t => IsUnionTitle().IsMatch(t.Title)).ToList();
-            var plain = group.Where(t => !IsUnionTitle().IsMatch(t.Title)).ToList();
+            var grandfathered = group.Where(t => IsGrandfathered().IsMatch(t.Title)).ToList();
+            var newCodes = group.Where(t => IsUnionTitle().IsMatch(t.Title) && !IsGrandfathered().IsMatch(t.Title)).ToList();
+            var successors = newCodes.Any(t => t.IsInUse) ? newCodes.Where(t => t.IsInUse).ToList() : newCodes;
+            var plain = group.Where(t => !IsUnionTitle().IsMatch(t.Title) && !IsGrandfathered().IsMatch(t.Title)).ToList();
+            var retiring = plain.Concat(grandfathered).ToList();
 
-            if (reps.Count == 0 || plain.Count == 0)
+            if (successors.Count == 0 || retiring.Count == 0)
             {
                 continue;
             }
 
-            if (reps.Count > 1 || plain.Count > 1)
+            if (successors.Count > 1 || plain.Count > 1)
             {
-                ambiguous.Add($"{b} ({string.Join(", ", group.Select(t => $"{t.Code} {t.Title}"))})");
+                ambiguous.Add($"{b} ({string.Join(", ", group.Where(t => retiring.Contains(t) || successors.Contains(t)).Select(t => $"{t.Code} {t.Title}"))})");
                 continue;
             }
 
-            map[Pad(plain[0].Code)] = new Supersession
+            foreach (var from in retiring)
             {
-                FromCode = plain[0].Code,
-                FromTitle = plain[0].Title,
-                ToCode = reps[0].Code,
-                ToTitle = reps[0].Title,
-            };
+                map[Pad(from.Code)] = new Supersession
+                {
+                    FromCode = from.Code,
+                    FromTitle = from.Title,
+                    ToCode = successors[0].Code,
+                    ToTitle = successors[0].Title,
+                };
+            }
         }
 
         // Ordered by retired code. The reference implementation orders by title for display, but

@@ -62,7 +62,14 @@ public class TitleCode
     /// admin has said otherwise. Matrix-only titles are excluded from browse and from
     /// classification: authoring against one would produce a JD under a classification nobody holds.
     /// </summary>
-    public bool IsInUse => ActiveOverride ?? OnPayroll;
+    public bool IsInUse => ActiveOverride ?? (OnPayroll || InheritsPayroll);
+
+    /// <summary>
+    /// The union successor of a code on payroll: the old code's positions were accreted into this
+    /// one, so it is in use even when the reference has not yet seen it on payroll ("ADVOCATE 4 SV"
+    /// beside "ADVOCATE 4"). Set by <see cref="Titles.TitleCodeIndex"/>; not stored.
+    /// </summary>
+    public bool InheritsPayroll { get; set; }
 
     /// <summary>
     /// The code's row in the Career Tracks title code listing, when it has one: its full title, level,

@@ -122,10 +122,10 @@ public class TitleCodeIndexTieBreakTests
     }
 
     [Fact]
-    public void A_pair_is_only_derived_when_both_sides_are_in_use()
+    public void A_pair_is_only_derived_when_the_retired_side_is_in_use()
     {
-        // A code nobody is paid under cannot supersede anything — otherwise a merely-possible
-        // matrix title could retire a live classification.
+        // A code nobody is paid under has nothing to retire. (The successor may be matrix-only:
+        // see A_union_successor_need_not_be_on_payroll.)
         var index = new TitleCodeIndex([
             Row("007396", "PROJECT POLICY ANL 1", "matrix"),
             Row("005255", "PROJECT POLICY ANL 1 RP", "both"),
@@ -136,13 +136,88 @@ public class TitleCodeIndexTieBreakTests
     }
 
     [Fact]
+    public void A_union_successor_need_not_be_on_payroll()
+    {
+        var index = new TitleCodeIndex([
+            Row("004019", "ADVOCATE 4", "both"),
+            Row("004980", "ADVOCATE 4 SV", "matrix"),
+        ]);
+
+        index.ResolveCode("004019").Should().Be("004980");
+        index.InUseTitleCodes().Select(t => t.Code).Should().Equal("004980");
+    }
+
+    [Fact]
+    public void A_union_code_an_admin_marked_inactive_succeeds_nothing()
+    {
+        var sv = Row("004980", "ADVOCATE 4 SV", "matrix");
+        sv.ActiveOverride = false;
+        var index = new TitleCodeIndex([Row("004019", "ADVOCATE 4", "both"), sv]);
+
+        index.AllSupersessions().Should().BeEmpty();
+        index.InUseTitleCodes().Select(t => t.Code).Should().Equal("004019");
+    }
+
+    [Fact]
+    public void A_matrix_only_variant_beside_an_in_use_successor_changes_nothing()
+    {
+        var index = new TitleCodeIndex([
+            Row("100001", "WIDGET PLANNER 1", "both"),
+            Row("100002", "WIDGET PLANNER 1 RP", "both"),
+            Row("100003", "WIDGET PLANNER 1 RP GF", "matrix"),
+        ]);
+
+        index.ResolveCode("100001").Should().Be("100002");
+        index.InUseTitleCodes().Select(t => t.Code).Should().Equal("100002");
+        index.AmbiguousSupersessions().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Grandfathered_codes_are_swept_into_the_new_code_never_chosen_as_it()
+    {
+        var index = new TitleCodeIndex([
+            Row("100001", "WIDGET PLANNER 1", "both"),
+            Row("100003", "WIDGET PLANNER 1 TX GF", "both"),
+            Row("100002", "WIDGET PLANNER 1 TX", "matrix"),
+            Row("100004", "WIDGET PLANNER 1 GF", "both"),
+        ]);
+
+        index.ResolveCode("100001").Should().Be("100002");
+        index.ResolveCode("100003").Should().Be("100002", "an in-use GF code is still not the new code");
+        index.ResolveCode("100004").Should().Be("100002");
+        index.InUseTitleCodes().Select(t => t.Code).Should().Equal("100002");
+    }
+
+    [Fact]
+    public void A_grandfathered_code_alone_beside_a_plain_one_succeeds_nothing()
+    {
+        var index = new TitleCodeIndex([
+            Row("100001", "WIDGET PLANNER 1", "both"),
+            Row("100003", "WIDGET PLANNER 1 TX GF", "both"),
+        ]);
+
+        index.AllSupersessions().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Grandfathered_codes_are_swept_even_with_no_plain_code_on_payroll()
+    {
+        var index = new TitleCodeIndex([
+            Row("100002", "WIDGET PLANNER 1 TX", "both"),
+            Row("100003", "WIDGET PLANNER 1 TX GF", "both"),
+        ]);
+
+        index.ResolveCode("100003").Should().Be("100002");
+    }
+
+    [Fact]
     public void More_than_one_candidate_on_either_side_is_reported_not_guessed()
     {
         // Deprecating the wrong code would hide a live class, so this reports rather than picks.
         var index = new TitleCodeIndex([
             Row("100001", "WIDGET PLANNER 1", "both"),
             Row("100002", "WIDGET PLANNER 1 RP", "both"),
-            Row("100003", "WIDGET PLANNER 1 GF", "both"),
+            Row("100003", "WIDGET PLANNER 1 CX", "both"),
         ]);
 
         index.AllSupersessions().Should().BeEmpty();

@@ -47,13 +47,15 @@ public sealed class CodeActivity
         }
 
         var onPayroll = rows.Any(t => t.OnPayroll);
+        var byDefault = InUseWithoutOverride(before, padded);
         var existing = (await _db.CodeActiveOverrides.ToListAsync(ct))
             .Where(o => TitleCodeIndex.Pad(o.UcJobCode) == padded)
             .ToList();
         _db.CodeActiveOverrides.RemoveRange(existing);
         // An override that agrees with the reference is no override: dropped, so a later
-        // reference import that changes the code's status is followed.
-        if (active != onPayroll)
+        // reference import that changes the code's status is followed. The reference's answer is
+        // payroll, or for a union successor not yet on payroll, its predecessor's.
+        if (active != byDefault)
         {
             _db.CodeActiveOverrides.Add(new CodeActiveOverride
             {
@@ -85,5 +87,22 @@ public sealed class CodeActivity
                 .. was.Except(now).Select(p => $"{Name(p.Item1)} is no longer superseded by {Name(p.Item2)}."),
             ],
         };
+    }
+
+    /// <summary>
+    /// Whether a code would be in use with no override of its own: on payroll, or the union successor
+    /// of a code that is. Other codes keep their overrides, since they decide the pairing.
+    /// </summary>
+    private static bool InUseWithoutOverride(TitleCodeIndex current, string padded)
+    {
+        // Fresh rows: the index marks successors on the rows it is given.
+        var index = new TitleCodeIndex(current.All.Select(t => new TitleCode
+        {
+            Code = t.Code,
+            Title = t.Title,
+            Source = t.Source,
+            ActiveOverride = TitleCodeIndex.Pad(t.Code) == padded ? null : t.ActiveOverride,
+        }));
+        return index.All.Any(t => TitleCodeIndex.Pad(t.Code) == padded && t.IsInUse);
     }
 }
