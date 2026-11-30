@@ -104,7 +104,7 @@ export const Note = ({
  */
 export const NoPersonalInfo = ({ lead }: { lead: string }) => (
   <p className="text-sm text-base-content/70">
-    {lead} Please leave out personal information, such as names, employee IDs or position numbers.
+    {lead} Please leave out personal information, such as names, employee IDs, emails or phone numbers.
   </p>
 );
 

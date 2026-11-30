@@ -31,11 +31,51 @@ describe('classify', () => {
     expect(screen.getByTestId('filed-under')).toHaveTextContent(/saved to the corpus for job code 006256/);
   });
 
+  it('says when personal details were removed, and stays quiet when none were', async () => {
+    const user = userEvent.setup();
+    let removed = 2;
+    testServer.use(
+      http.post('/api/classify', () =>
+        HttpResponse.json({
+          distilled: {
+            education: [],
+            experience: [],
+            functions: [],
+            ksas: [],
+            source: 'text',
+            summary: 'Analyses data.',
+            supervises: 'no',
+            workingTitle: '',
+          },
+          matches: [],
+          personalInfoRemoved: removed,
+          verdict: 'weak',
+          verdictNote: 'No class fits well.',
+        })
+      )
+    );
+    renderRoute({ initialPath: '/classify' });
+
+    const textarea = await waitFor(() => screen.getByLabelText('Job description text'));
+    await user.type(textarea, 'Employee Name: someone. Analyses data.');
+    await user.click(screen.getByRole('button', { name: 'Classify this description' }));
+
+    expect(await screen.findByTestId('personal-info-removed')).toHaveTextContent(
+      /Removed 2 personal details .* before the description was read or saved/
+    );
+
+    removed = 0;
+    await user.click(screen.getByRole('button', { name: 'Classify this description' }));
+    await waitFor(() => {
+      expect(screen.queryByTestId('personal-info-removed')).not.toBeInTheDocument();
+    });
+  });
+
   it('says plainly that Classify uses AI and that nothing personal belongs in it', async () => {
     renderRoute({ initialPath: '/classify' });
 
     expect(await screen.findByText(/^Classify uses AI/)).toHaveTextContent(
-      /Please leave out personal information, such as names, employee IDs or position numbers/
+      /Please leave out personal information, such as names, employee IDs, emails or phone numbers\.$/
     );
     expect(screen.getByText(/AI reads it and matches it to a job class/)).toBeInTheDocument();
   });

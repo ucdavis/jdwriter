@@ -93,8 +93,13 @@ public class ClassifyController : ApiControllerBase
             return StatusCode(503, new { message = "Classification is unavailable — no API key is configured." });
         }
 
+        // Personal details are removed before the description reaches the AI or the corpus, and
+        // only the cleaned text is used from here on.
+        var cleaned = PersonalInfo.Remove(body.Description);
+
         var profiles = await _profiles.GetAllAsync(ct);
-        var result = await _classifier.ClassifyAsync(body.Description, profiles, proposedCode: null, ct);
+        var result = await _classifier.ClassifyAsync(cleaned.Text, profiles, proposedCode: null, ct);
+        result.PersonalInfoRemoved = cleaned.Removed;
 
         // Site classes (Health Center, Student Health) are labelled, and a match's site twins named.
         var titles = await _titleCodes.GetAsync(ct);
@@ -109,7 +114,7 @@ public class ClassifyController : ApiControllerBase
         // the person their classification: a failure is logged and the result returned regardless.
         try
         {
-            result.FiledUnder = await _submissions.FileAsync(body.Description, result, await User.IdAsync(_db, ct), ct);
+            result.FiledUnder = await _submissions.FileAsync(cleaned.Text, result, await User.IdAsync(_db, ct), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -252,12 +257,19 @@ public class ClassifyController : ApiControllerBase
             proposed = new { code = extraction.ProposedCode, title = hit?.Title ?? "", ingested };
         }
 
+        // The text goes back into the page's text box, so it is cleaned before it leaves: what the
+        // author sees is exactly what Classify will send.
+        var cleaned = PersonalInfo.Remove(extraction.Text);
+        var note = cleaned.Removed == 0
+            ? extraction.Note
+            : $"{extraction.Note} {PersonalInfo.Note(cleaned.Removed)}".Trim();
+
         return Ok(new
         {
-            text = extraction.Text,
+            text = cleaned.Text,
             kind = extraction.Kind.ToString().ToLowerInvariant(),
             filename = extraction.Filename,
-            note = extraction.Note,
+            note,
             proposed,
         });
     }

@@ -190,6 +190,9 @@ public sealed class Classification
     /// (already submitted, or no class to file it under). Set by the endpoint after filing.
     /// </summary>
     public string? FiledUnder { get; set; }
+
+    /// <summary>Personal details removed from the description before it was read (see PersonalInfo).</summary>
+    public int PersonalInfoRemoved { get; set; }
 }
 
 /// <summary>The class the unit proposed, rendered for comparison, plus what it was built from.</summary>

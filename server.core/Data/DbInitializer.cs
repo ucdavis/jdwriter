@@ -33,6 +33,16 @@ public class DbInitializer : IDbInitializer
         {
             await SeedProductionSafeAsync(cancellationToken);
         }
+
+        // Classify submissions stored before personal details were removed on the way in. A no-op
+        // once they are clean. Counts only: the text itself is never logged.
+        var (originals, records) = await Server.Core.Ingest.ClassifySubmissions.RemoveStoredPersonalInfoAsync(_db, cancellationToken);
+        if (originals + records > 0)
+        {
+            _logger.LogInformation(
+                "Removed personal details from {Originals} stored Classify submission(s) and {Records} corpus record(s).",
+                originals, records);
+        }
     }
 
     /// <summary>
