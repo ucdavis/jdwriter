@@ -306,6 +306,13 @@ export const DescriptionClassifier = () => {
               ) : null}
             </div>
             <p className="mt-2.5 text-base">{result.verdictNote}</p>
+            {result.personalInfoRemoved ? (
+              <p className="mt-2 text-sm text-base-content/70" data-testid="personal-info-removed">
+                Removed {result.personalInfoRemoved} personal detail
+                {result.personalInfoRemoved === 1 ? '' : 's'} (names, IDs, emails or phone numbers)
+                before the description was read or saved.
+              </p>
+            ) : null}
             {result.filedUnder ? (
               <p className="mt-2 text-sm text-base-content/70" data-testid="filed-under">
                 This description has been saved to the corpus for job code{' '}
