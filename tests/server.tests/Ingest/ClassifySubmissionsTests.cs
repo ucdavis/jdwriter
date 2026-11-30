@@ -192,43 +192,4 @@ public class ClassifySubmissionsTests
 
         (await db.JobDescriptions.SingleAsync()).UcPathPositionNumber.Should().Be("40000003");
     }
-
-    [Fact]
-    public async Task Stored_submissions_are_cleaned_once_and_other_corpus_records_are_left_alone()
-    {
-        using var db = TestDbContextFactory.CreateInMemory();
-        var raw = "Incumbent: Pat Sample\nCoordinates surveys. Contact psample@example.edu";
-        db.CorpusUploads.Add(new CorpusUpload
-        {
-            FileName = "Classify submission", Sha256 = "a", Source = CorpusUploadSource.Classify,
-            Content = Encoding.UTF8.GetBytes(raw), SizeBytes = raw.Length, Status = CorpusUploadStatus.Filed,
-        });
-        db.JobDescriptions.Add(new JobDescription
-        {
-            SourceFile = "classified-a", UcJobCode = "007399", Origin = CorpusOrigin.Classify,
-            JobSummary = "Reports to Pat Sample. Email psample@example.edu or call 530-555-0100.",
-            Responsibilities = [new JdResponsibility { FunctionName = "Evaluation", Duties = [new JdDuty { Text = "Emails results to psample@example.edu" }] }],
-        });
-        db.JobDescriptions.Add(new JobDescription
-        {
-            SourceFile = "export-b", UcJobCode = "007399", Origin = CorpusOrigin.Export,
-            JobSummary = "Export text with recruiter@example.edu",
-        });
-        await db.SaveChangesAsync();
-
-        var first = await ClassifySubmissions.RemoveStoredPersonalInfoAsync(db);
-        first.Should().Be((1, 1));
-
-        Encoding.UTF8.GetString((await db.CorpusUploads.SingleAsync()).Content)
-            .Should().Be("Incumbent: [removed]\nCoordinates surveys. Contact [removed]");
-        var classified = await db.JobDescriptions.Include(j => j.Responsibilities).ThenInclude(r => r.Duties)
-            .SingleAsync(j => j.Origin == CorpusOrigin.Classify);
-        classified.JobSummary.Should().Be("Reports to Pat Sample. Email [removed] or call [removed].",
-            "a name inside a sentence is left alone by design");
-        classified.Responsibilities.Single().Duties.Single().Text.Should().Be("Emails results to [removed]");
-        (await db.JobDescriptions.SingleAsync(j => j.Origin == CorpusOrigin.Export)).JobSummary
-            .Should().Contain("recruiter@example.edu", "only Classify submissions are in scope");
-
-        (await ClassifySubmissions.RemoveStoredPersonalInfoAsync(db)).Should().Be((0, 0));
-    }
 }

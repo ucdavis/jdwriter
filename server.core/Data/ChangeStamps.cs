@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Server.Core.Domain;
+using Server.Core.Ingest;
 
 namespace Server.Core.Data;
 
@@ -61,14 +62,32 @@ public partial class AppDbContext
         public void Dispose() => db.KeepChangeStamps = false;
     }
 
+    /// <summary>
+    /// Personal details are removed from job descriptions, everything built from them, and their
+    /// kept originals on every save, whatever path saves them (<see cref="StoredPersonalInfo"/>);
+    /// before stamping, so a class cleaned is a class changed. Only a test standing in for data
+    /// stored before that rule turns it off.
+    /// </summary>
+    protected virtual bool RemovesPersonalInfo => true;
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        if (RemovesPersonalInfo)
+        {
+            StoredPersonalInfo.CleanPending(ChangeTracker);
+        }
+
         StampAsync(CancellationToken.None).GetAwaiter().GetResult();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        if (RemovesPersonalInfo)
+        {
+            StoredPersonalInfo.CleanPending(ChangeTracker);
+        }
+
         await StampAsync(cancellationToken);
         return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }

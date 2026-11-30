@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Server.Core.Data;
 using Server.Core.Domain;
+using Server.Core.Ingest;
 
 public interface IDbInitializer
 {
@@ -34,15 +35,37 @@ public class DbInitializer : IDbInitializer
             await SeedProductionSafeAsync(cancellationToken);
         }
 
-        // Classify submissions stored before personal details were removed on the way in. A no-op
-        // once they are clean. Counts only: the text itself is never logged.
-        var (originals, records) = await Server.Core.Ingest.ClassifySubmissions.RemoveStoredPersonalInfoAsync(_db, cancellationToken);
-        if (originals + records > 0)
+        await RemoveStoredPersonalInfoAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Personal details stored before they were removed on the way in: swept once per version of
+    /// the rule. Counts only; nothing removed is ever logged.
+    /// </summary>
+    private async Task RemoveStoredPersonalInfoAsync(CancellationToken ct)
+    {
+        var swept = await _db.AppSettings.AnyAsync(
+            s => s.Name == StoredPersonalInfo.SweptSetting && s.Value == StoredPersonalInfo.SweptVersion, ct);
+        if (swept)
         {
-            _logger.LogInformation(
-                "Removed personal details from {Originals} stored Classify submission(s) and {Records} corpus record(s).",
-                originals, records);
+            return;
         }
+
+        var (originals, records) = await StoredPersonalInfo.RemoveStoredAsync(_db, ct);
+
+        // The sweep clears the change tracker as it goes, so the setting is read after it.
+        var setting = await _db.AppSettings.FirstOrDefaultAsync(s => s.Name == StoredPersonalInfo.SweptSetting, ct);
+        if (setting == null)
+        {
+            setting = new AppSetting { Name = StoredPersonalInfo.SweptSetting };
+            _db.AppSettings.Add(setting);
+        }
+
+        setting.Value = StoredPersonalInfo.SweptVersion;
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation(
+            "Removed personal details from {Originals} stored original(s) and {Records} stored text line(s).",
+            originals, records);
     }
 
     /// <summary>
