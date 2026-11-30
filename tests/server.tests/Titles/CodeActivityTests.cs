@@ -51,16 +51,19 @@ public class CodeActivityTests
     public async Task Reports_a_supersession_it_creates_or_ends()
     {
         var (_, titles, activity) = Harness();
-        await activity.SetAsync("004501", active: true, userId: null);
-        (await titles.GetAsync()).IsSuperseded("004501").Should().BeFalse();
+        (await titles.GetAsync()).IsSuperseded("004501").Should().BeFalse("neither code is on payroll");
 
-        var on = await activity.SetAsync("004502", active: true, userId: null);
+        // A union code need not be on payroll to succeed one that is.
+        var on = await activity.SetAsync("004501", active: true, userId: null);
 
         on.SupersessionChanges.Should().ContainSingle().Which.Should().Contain("is now superseded by");
         (await titles.GetAsync()).IsSuperseded("004501").Should().BeTrue();
+        (await titles.GetAsync()).FindByCode("004502")!.IsInUse.Should().BeTrue();
 
+        // But not once an admin says it is not used here.
         var off = await activity.SetAsync("004502", active: false, userId: null);
         off.SupersessionChanges.Should().ContainSingle().Which.Should().Contain("no longer superseded");
+        (await titles.GetAsync()).IsSuperseded("004501").Should().BeFalse();
     }
 
     [Fact]

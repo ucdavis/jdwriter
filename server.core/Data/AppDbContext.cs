@@ -115,6 +115,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             e.Ignore(x => x.IsInUse);
             e.Ignore(x => x.OnPayroll);
             e.Ignore(x => x.ActiveOverride);
+            e.Ignore(x => x.InheritsPayroll);
             e.Ignore(x => x.Ct);
 
             // Code is NOT unique: the reference lists some titles twice, once as possible at UCD

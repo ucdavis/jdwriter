@@ -28,8 +28,9 @@ public class CorpusMigrationTests : IDisposable
     // parity suite derives the JD numbers from the exports, and the POC's own files carry the
     // standards and profile counts.
     private const int ExpectedTitleCodes = 3471;
-    // 29 RP pairs from the POC, plus 44 from the CX, TX, RX and HX units.
-    private const int ExpectedSupersessions = 73;
+    // 106 plain codes retired into a union code on payroll (29 RP from the POC), 84 into one not yet
+    // seen on payroll, and 43 grandfathered (GF) codes swept into the new code.
+    private const int ExpectedSupersessions = 233;
     private const int ExpectedStandards = 214;
     private const int ExpectedStandardsWithCode = 187;
     private const int ExpectedJobDescriptions = 1367;

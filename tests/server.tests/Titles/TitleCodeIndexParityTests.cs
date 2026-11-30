@@ -181,7 +181,9 @@ public class TitleCodeIndexParityTests
     public void Supersessions_are_derived_exactly()
     {
         var fixture = Fixtures.Load<SupersessionFile>("titleCodes.supersession.json");
-        var actual = Index.AllSupersessions().Where(IsRp).ToList();
+        // The POC's rule: an RP pair with both sides on payroll, retiring a code that is not
+        // grandfathered. The rest is this port's extension (see UnionSupersessionTests).
+        var actual = Index.AllSupersessions().Where(IsPocRule).ToList();
 
         actual.Should().HaveCount(fixture.Supersessions.Count);
 
@@ -195,14 +197,18 @@ public class TitleCodeIndexParityTests
             got.ToTitle.Should().Be(want.ToTitle);
         }
 
-        // The oracle has no ambiguous RP group; the extension adds exactly one, pinned by
-        // UnionSupersessionTests.
-        Index.AmbiguousSupersessions().Where(a => !a.StartsWith("RSCH AND DEV ENGR 4 ", StringComparison.Ordinal))
-            .Should().BeEquivalentTo(fixture.Ambiguous);
+        // The oracle has no ambiguous RP group, and since a grandfathered code is never a successor,
+        // the extension has none either.
+        Index.AmbiguousSupersessions().Should().BeEquivalentTo(fixture.Ambiguous);
     }
 
     private static bool IsRp(Supersession s) =>
         s.ToTitle.Split(' ').Contains("RP", StringComparer.OrdinalIgnoreCase);
+
+    private static bool SuccessorOnPayroll(Supersession s) => Index.FindByCode(s.ToCode)!.OnPayroll;
+
+    private static bool IsPocRule(Supersession s) =>
+        IsRp(s) && SuccessorOnPayroll(s) && !s.FromTitle.Split(' ').Contains("GF");
 
     [Fact]
     public void Superseded_codes_resolve_forward_and_are_hidden_from_the_in_use_list()
@@ -224,10 +230,16 @@ public class TitleCodeIndexParityTests
         }
 
         // Hiding a dead class from browse is exactly what this list is for.
-        // The oracle's in-use list, less the codes the union extension retires.
-        var retiredByExtension = Index.AllSupersessions().Where(s => !IsRp(s)).Select(s => s.FromCode).ToHashSet();
+        // The oracle's in-use list, less the codes the union extension retires, plus the successors
+        // it brings into use because they hold their predecessors' positions.
+        var extension = Index.AllSupersessions().Where(s => !IsPocRule(s)).ToList();
+        var retiredByExtension = extension.Select(s => s.FromCode).ToHashSet();
         var inUse = Index.InUseTitleCodes().Select(t => t.Code).OrderBy(c => c, StringComparer.Ordinal).ToList();
-        inUse.Should().Equal(fixture.InUseCodes.Where(c => !retiredByExtension.Contains(c)));
+        inUse.Should().Equal(fixture.InUseCodes
+            .Where(c => !retiredByExtension.Contains(c))
+            .Concat(extension.Where(s => !SuccessorOnPayroll(s)).Select(s => s.ToCode))
+            .Distinct()
+            .OrderBy(c => c, StringComparer.Ordinal));
         inUse.Should().NotIntersectWith(fixture.Supersessions.Select(s => s.From));
     }
 

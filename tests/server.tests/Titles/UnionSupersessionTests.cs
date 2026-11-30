@@ -5,12 +5,13 @@ using Server.Core.Titles;
 namespace Server.Tests.Titles;
 
 /// <summary>
-/// The CX, TX, RX and HX extension of supersession, over the full title reference.
+/// The extension of supersession beyond the POC, over the full title reference: the CX, TX, RX, HX
+/// and SV units, and successors the reference has not yet seen on payroll.
 ///
-/// The POC derived RP pairs only, so there is no oracle for these: the expectations below were
-/// read off the reference by hand. The traps are the suffixes that look like units and are not —
-/// NEX (non-exempt), SV, PD — because retiring a live class hides it from browse and refiles its
-/// JDs under another one.
+/// The POC derived RP pairs with both sides on payroll only, so there is no oracle for these: the
+/// expectations below were read off the reference by hand. The traps are the suffixes that look
+/// like units and are not — NEX (non-exempt), PD — because retiring a live class hides it from
+/// browse and refiles its JDs under another one.
 /// </summary>
 public class UnionSupersessionTests
 {
@@ -19,16 +20,44 @@ public class UnionSupersessionTests
     private static IEnumerable<Supersession> Unit(string unit) =>
         Index.AllSupersessions().Where(s => s.ToTitle.Split(' ').Contains(unit));
 
+    private static bool FromGrandfathered(Supersession s) => s.FromTitle.Split(' ').Contains("GF");
+
+    private static IEnumerable<Supersession> OnPayroll(IEnumerable<Supersession> pairs) =>
+        pairs.Where(s => !FromGrandfathered(s) && Index.FindByCode(s.ToCode)!.OnPayroll);
+
+    private static IEnumerable<Supersession> NotYetOnPayroll(IEnumerable<Supersession> pairs) =>
+        pairs.Where(s => !FromGrandfathered(s) && !Index.FindByCode(s.ToCode)!.OnPayroll);
+
+    private static IEnumerable<Supersession> Grandfathered(IEnumerable<Supersession> pairs) =>
+        pairs.Where(FromGrandfathered);
+
     [Fact]
     public void Each_unit_contributes_its_pairs()
     {
-        Unit("RP").Should().HaveCount(29, "the POC's RP pairs are unchanged");
-        Unit("CX").Should().HaveCount(24);
-        Unit("TX").Should().HaveCount(11, "RSCH AND DEV ENGR 4 is ambiguous, not paired");
-        Unit("HX").Should().HaveCount(7);
-        Unit("RX").Should().HaveCount(2);
-        Unit("SV").Should().HaveCount(32, "44 SV titles; 12 have a side that isn't on UC Davis payroll");
-        Index.AllSupersessions().Should().HaveCount(105);
+        // A plain code retired into a union code on payroll.
+        OnPayroll(Unit("RP")).Should().HaveCount(29, "the POC's RP pairs are unchanged");
+        OnPayroll(Unit("CX")).Should().HaveCount(24);
+        OnPayroll(Unit("TX")).Should().HaveCount(12);
+        OnPayroll(Unit("HX")).Should().HaveCount(7);
+        OnPayroll(Unit("RX")).Should().HaveCount(2);
+        OnPayroll(Unit("SV")).Should().HaveCount(32);
+
+        // A plain code retired into a union code only in the reference's matrix, not yet seen on payroll.
+        NotYetOnPayroll(Unit("RP")).Should().HaveCount(12);
+        NotYetOnPayroll(Unit("CX")).Should().HaveCount(16);
+        NotYetOnPayroll(Unit("TX")).Should().HaveCount(29);
+        NotYetOnPayroll(Unit("HX")).Should().HaveCount(8);
+        NotYetOnPayroll(Unit("RX")).Should().HaveCount(9);
+        NotYetOnPayroll(Unit("SV")).Should().HaveCount(10);
+
+        // A grandfathered (GF) code swept into the new union code.
+        Grandfathered(Unit("RP")).Should().HaveCount(6);
+        Grandfathered(Unit("CX")).Should().HaveCount(7);
+        Grandfathered(Unit("TX")).Should().HaveCount(13);
+        Grandfathered(Unit("HX")).Should().HaveCount(16);
+        Grandfathered(Unit("SV")).Should().HaveCount(1);
+
+        Index.AllSupersessions().Should().HaveCount(233);
     }
 
     [Theory]
@@ -76,20 +105,56 @@ public class UnionSupersessionTests
             .Should().BeEmpty();
     }
 
-    [Fact]
-    public void An_SV_title_is_not_paired_when_one_side_is_not_on_payroll()
+    [Theory]
+    [InlineData("004019", "004980", "ADVOCATE 4 SV")]
+    [InlineData("004515", "004981", "CAREER SVC SPEC 2 SV")]
+    [InlineData("004161", "005409", "TRAINER 1 RX")]
+    [InlineData("007594", "005394", "HR GENERALIST 1 CX")]
+    [InlineData("006149", "005464", "INSTRUCTIONAL DESIGNER 2 TX")]
+    [InlineData("009403", "005225", "BIOINFORMATICS PROGR 1 RP")]
+    public void A_union_successor_not_yet_on_payroll_still_retires_its_predecessor(
+        string from, string to, string toTitle)
     {
-        // ADVOCATE 4 SV is matrix-only: UC Davis hasn't used it, so ADVOCATE 4 stays the live class.
-        Index.IsSuperseded("004019").Should().BeFalse();
-        // FINANCIAL AID OFCR 4 is itself matrix-only, so there is nothing on payroll to retire.
-        Index.IsSuperseded("004528").Should().BeFalse();
+        // The reference's payroll list predates these accretions, so the union code looks merely
+        // possible and the code it replaced looks live. Keeping them apart left "Advocate 4 SV"
+        // unmatched to "Advocate 4".
+        Index.FindByCode(to)!.OnPayroll.Should().BeFalse("this case is about a successor not yet on payroll");
+        Index.SupersededBy(from)!.ToTitle.Should().Be(toTitle);
+        Index.ResolveCode(from).Should().Be(to);
+        Index.FindByCode(to)!.IsInUse.Should().BeTrue("it holds its predecessor's positions");
+        Index.InUseTitleCodes().Select(t => t.Code).Should().NotContain(from).And.Contain(to);
     }
 
     [Fact]
-    public void A_grandfathered_union_variant_makes_its_group_ambiguous_rather_than_guessed()
+    public void Nothing_is_retired_when_the_plain_code_is_not_on_payroll()
     {
-        Index.IsSuperseded("000442").Should().BeFalse("RSCH AND DEV ENGR 4 has a TX and a TX GF successor");
-        Index.AmbiguousSupersessions().Should().ContainSingle()
-            .Which.Should().Contain("004899").And.Contain("006392");
+        // FINANCIAL AID OFCR 4 is itself matrix-only, so there is nothing on payroll to retire, and
+        // its SV code stays merely possible.
+        Index.IsSuperseded("004528").Should().BeFalse();
+        Index.AllSupersessions().Should().NotContain(s => s.FromCode == "004528");
+    }
+
+    [Theory]
+    [InlineData("000442", "004899")] // RSCH AND DEV ENGR 4
+    [InlineData("006392", "004899")] // RSCH AND DEV ENGR 4 TX GF
+    [InlineData("006147", "005466")] // INSTRUCTIONAL DESIGNER 4
+    [InlineData("006078", "005466")] // INSTRUCTIONAL DESIGNER 4 GF
+    [InlineData("006428", "005466")] // INSTRUCTIONAL DESIGNER 4 TX GF
+    public void A_grandfathered_code_is_never_a_successor_and_is_swept_into_the_new_code(string from, string to)
+    {
+        // New job descriptions always go under the new code, never a grandfathered one, so the
+        // plain code and every GF variant retire into the new union code.
+        Index.ResolveCode(from).Should().Be(to);
+        Index.InUseTitleCodes().Select(t => t.Code).Should().NotContain(from).And.Contain(to);
+        Index.AllSupersessions().Should().NotContain(s => s.ToTitle.Split(' ', StringSplitOptions.None).Contains("GF"));
+        Index.AmbiguousSupersessions().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_grandfathered_code_with_no_new_code_beside_it_is_left_alone()
+    {
+        // BEH HEALTH PSYCH PROFL 4 HX GF is on payroll and the only code for its title.
+        Index.IsSuperseded("006377").Should().BeFalse();
+        Index.InUseTitleCodes().Select(t => t.Code).Should().Contain("006377");
     }
 }
