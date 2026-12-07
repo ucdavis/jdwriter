@@ -610,6 +610,22 @@ public class AdminController : ApiControllerBase
     }
 
     /// <summary>
+    /// What removing personal details from data stored before that rule would change: kept
+    /// originals by kind, and every changed line, shown already cleaned. Read-only.
+    /// </summary>
+    [HttpGet("personal-info")]
+    public async Task<IActionResult> PersonalInfoPreview(CancellationToken ct) =>
+        Ok(await StoredPersonalInfo.PlanAsync(_db, apply: false, ct));
+
+    /// <summary>
+    /// Remove personal details from stored originals and JD text. Edits originals in place and
+    /// can't be undone, so the page previews it first. Idempotent. Nothing it removes is logged.
+    /// </summary>
+    [HttpPost("personal-info/remove")]
+    public async Task<IActionResult> RemovePersonalInfo(CancellationToken ct) =>
+        Ok(await StoredPersonalInfo.PlanAsync(_db, apply: true, ct));
+
+    /// <summary>
     /// Profiles still filed under a code a union successor has superseded, and what retiring each
     /// would do. Read-only.
     /// </summary>

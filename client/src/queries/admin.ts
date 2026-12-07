@@ -31,6 +31,7 @@ import type {
   JobsScope,
   StandardDraft,
   StandardMatchReview,
+  PersonalInfoPlan,
   RetirementResult,
   StandardsIngestResponse,
   WaitingEntry,
@@ -123,6 +124,27 @@ export const useSetCodeActive = () => {
       void queryClient.invalidateQueries({ queryKey: ['admin'] });
       void queryClient.invalidateQueries({ queryKey: ['classes'] });
     },
+  });
+};
+
+/** What removing personal details from stored originals and JD text would change. Read-only. */
+export const usePersonalInfoPreview = () =>
+  useMutation({
+    mutationFn: () =>
+      // A read, but run on demand from a button, so it stays a mutation.
+      fetchJson<PersonalInfoPlan>('/api/admin/personal-info'),
+  });
+
+/** Remove them. Edits stored originals in place, so the panel previews it first. */
+export const useRemovePersonalInfo = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      fetchJson<PersonalInfoPlan>('/api/admin/personal-info/remove', {
+        method: 'POST',
+      }),
+    // Class and envelope text may change.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['classes'] }),
   });
 };
 

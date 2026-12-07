@@ -103,7 +103,8 @@ removed by mistake. Text is cleaned before any model call (Classify, document im
 `AppDbContext` cleans every save of JD text, anything built from it, and kept originals
 (`StoredPersonalInfo`). A Word original is cleaned in place, including its author metadata; a PDF
 is kept as its cleaned text. Authored JDs in progress and the official standards are out of scope.
-Data stored earlier is swept once at startup per `StoredPersonalInfo.SweptVersion`.
+Data stored earlier is cleaned only from Back end → Settings → Personal details, previewed first,
+never at startup (it edits kept originals in place, which can't be undone).
 
 **Problem reports** (decided 2026-10-28): CRU hosts JDWriter and carries its Azure costs, but not
 its support. The footer's "Report a problem" goes to the app's own admins (Back end → Reports), never
