@@ -981,6 +981,21 @@ export type PackagePlan = {
   sections: PackageSection[];
 };
 
+/** One stored line of JD text the personal-info cleanup changes, shown already cleaned. */
+export type PersonalInfoLine = { text: string; where: string };
+
+/** What removing personal details from stored data changes (a preview) or changed. */
+export type PersonalInfoPlan = {
+  applied: boolean;
+  lines: PersonalInfoLine[];
+  pdfFiles: number;
+  skipped: string[];
+  textFiles: number;
+  textLines: number;
+  wordAuthorsOnly: number;
+  wordFiles: number;
+};
+
 export type RetirementResult = {
   profiles: SupersededProfile[];
   /** Corpus JDs moved from a retired code to its successor. */

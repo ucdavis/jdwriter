@@ -871,6 +871,11 @@ export const handlers = [
   http.get('/api/admin/access', () => HttpResponse.json({ approved: [], waiting: [] })),
 
   http.get('/api/admin/package/info', () => HttpResponse.json({ acceptsRealData: true, acceptsScrubbed: true })),
+  http.get('/api/admin/personal-info', () =>
+    HttpResponse.json({
+      applied: false, lines: [], pdfFiles: 0, skipped: [], textFiles: 0, textLines: 0, wordAuthorsOnly: 0, wordFiles: 0,
+    })
+  ),
 
   http.post('/api/admin/codes/:code/active', async ({ params, request }) => {
     const { active } = (await request.json()) as { active: boolean };

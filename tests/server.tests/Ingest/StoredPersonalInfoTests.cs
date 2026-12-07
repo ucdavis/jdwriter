@@ -147,7 +147,7 @@ public class StoredPersonalInfoTests
     }
 
     [Fact]
-    public async Task What_was_stored_before_is_swept_once()
+    public async Task What_was_stored_before_is_previewed_then_cleaned_only_when_asked()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase($"TestDb_{Guid.NewGuid():N}")
@@ -166,15 +166,47 @@ public class StoredPersonalInfoTests
         }
 
         using var db = new AppDbContext(options);
-        (await StoredPersonalInfo.RemoveStoredAsync(db)).Should().Be((1, 3));
+        var preview = await StoredPersonalInfo.PlanAsync(db, apply: false);
+        preview.Should().BeEquivalentTo(new { Applied = false, TextFiles = 1, WordFiles = 0, PdfFiles = 0, TextLines = 3 });
+        preview.Lines.Select(l => l.Where).Should().Equal(
+            "Corpus JD — title or summary", "Corpus JD — duty", "Class — sample duty");
+        preview.Lines[0].Text.Should().Contain("[removed]").And.NotContain("psample");
+        (await db.JobDescriptions.SingleAsync()).JobSummary.Should().Be(Recruiter, "a preview changes nothing");
+        Encoding.UTF8.GetString((await db.CorpusUploads.SingleAsync()).Content).Should().Contain("Pat Sample");
 
+        var applied = await StoredPersonalInfo.PlanAsync(db, apply: true);
+        applied.Should().BeEquivalentTo(new { Applied = true, TextFiles = 1, TextLines = 3 });
         (await db.JobDescriptions.SingleAsync()).JobSummary.Should().Be(Cleaned);
         (await db.JdDuties.SingleAsync()).Text.Should().Be("Calls [removed].");
         (await db.ProfileFunctionSampleDuties.SingleAsync()).Text.Should().Be("Calls [removed].");
         Encoding.UTF8.GetString((await db.CorpusUploads.SingleAsync()).Content)
             .Should().Be("Incumbent: [removed]\nCoordinates surveys.");
 
-        (await StoredPersonalInfo.RemoveStoredAsync(db)).Should().Be((0, 0));
+        var again = await StoredPersonalInfo.PlanAsync(db, apply: true);
+        again.Should().BeEquivalentTo(new { TextFiles = 0, TextLines = 0 });
+    }
+
+    [Fact]
+    public async Task An_original_that_cant_be_read_is_skipped_and_left_as_it_is()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase($"TestDb_{Guid.NewGuid():N}")
+            .Options;
+        var broken = Encoding.ASCII.GetBytes("%PDF-1.7 not really a pdf, and Pat Sample psample@example.edu");
+        using (var before = new StoredBeforeTheRule(options))
+        {
+            before.CorpusUploads.Add(Upload("broken.pdf", CorpusUploadSource.Document, broken));
+            before.CorpusUploads.Add(Upload("Classify submission", CorpusUploadSource.Classify,
+                Encoding.UTF8.GetBytes("Questions to psample@example.edu")));
+            await before.SaveChangesAsync();
+        }
+
+        using var db = new AppDbContext(options);
+        var plan = await StoredPersonalInfo.PlanAsync(db, apply: true);
+
+        plan.Skipped.Should().Equal("broken.pdf");
+        plan.TextFiles.Should().Be(1, "one unreadable file never stops the rest");
+        (await db.CorpusUploads.SingleAsync(u => u.FileName == "broken.pdf")).Content.Should().Equal(broken);
     }
 
     /// <summary>Stands in for data saved before personal details were removed on every save.</summary>

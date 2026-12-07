@@ -21,15 +21,13 @@ namespace Server.Core.Ingest;
 ///
 /// What is not: JDs being written in the app (an author's own words, which they see and edit),
 /// and the official standards.
+///
+/// Data stored before this rule is cleaned by an admin from Back end → Settings, previewed first
+/// (<see cref="PlanAsync"/>), never at startup: it edits kept originals in place, which can't be
+/// undone, so it runs only when asked, after the admin has seen what changes.
 /// </summary>
 public static class StoredPersonalInfo
 {
-    /// <summary>Records that the one-time sweep of what was stored earlier has run.</summary>
-    public const string SweptSetting = "personal-info-removed";
-
-    /// <summary>Raise when the remover finds more, so stored data is swept again.</summary>
-    public const string SweptVersion = "1";
-
     /// <summary>Clean everything about to be saved. Called by <see cref="AppDbContext"/> on every save.</summary>
     public static void CleanPending(ChangeTracker tracker)
     {
@@ -47,7 +45,12 @@ public static class StoredPersonalInfo
             }
             else if (entry.State == EntityState.Added || entry.Property(nameof(CorpusUpload.Content)).IsModified)
             {
-                CleanOriginal(upload);
+                var cleaned = CleanOriginal(upload.FileName, upload.Source, upload.Content);
+                if (cleaned != null && !ReferenceEquals(cleaned.Bytes, upload.Content))
+                {
+                    upload.Content = cleaned.Bytes;
+                    upload.SizeBytes = cleaned.Bytes.Length;
+                }
             }
         }
     }
@@ -87,48 +90,35 @@ public static class StoredPersonalInfo
     private static bool BuiltFromJobDescriptions(ITextItem item) =>
         item is not AuthoredJdDuty && item is not AuthoredJdListItem && item is not JobStandardItem;
 
-    /// <summary>Clean a kept original in place. Returns whether its bytes changed.</summary>
-    public static bool CleanOriginal(CorpusUpload upload)
-    {
-        var bytes = CleanOriginal(upload.FileName, upload.Source, upload.Content);
-        if (ReferenceEquals(bytes, upload.Content))
-        {
-            return false;
-        }
-
-        upload.Content = bytes;
-        upload.SizeBytes = bytes.Length;
-        return true;
-    }
-
     /// <summary>
     /// An original as it may be kept: a Word document cleaned in place; a PDF replaced by the text
     /// read from it, cleaned (a PDF can't be edited, and names its author in its metadata); an
-    /// HTML export or text cleaned as text. The same array comes back when nothing changed.
+    /// HTML export or text cleaned as text. The same array comes back when nothing changed, and
+    /// null when it can't be read to be checked (it is then left as it is).
     /// </summary>
-    public static byte[] CleanOriginal(string fileName, CorpusUploadSource source, byte[] content)
+    public static CleanedOriginal? CleanOriginal(string fileName, CorpusUploadSource source, byte[] content)
     {
         if (content.Length == 0)
         {
-            return content;
+            return new CleanedOriginal(content, OriginalKind.Text, 0);
         }
 
         if (source == CorpusUploadSource.Document && fileName.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
         {
-            return WordPersonalInfo.Remove(content).Bytes;
+            var (bytes, removed) = WordPersonalInfo.Remove(content);
+            return new CleanedOriginal(bytes, OriginalKind.Word, removed);
         }
 
         if (IsPdf(content))
         {
             try
             {
-                var text = TextExtractor.Extract(content, fileName, "application/pdf").Text;
-                return Encoding.UTF8.GetBytes(PersonalInfo.Remove(text).Text);
+                var text = PersonalInfo.Remove(TextExtractor.Extract(content, fileName, "application/pdf").Text);
+                return new CleanedOriginal(Encoding.UTF8.GetBytes(text.Text), OriginalKind.Pdf, text.Removed);
             }
             catch (ExtractionException)
             {
-                // Unreadable, so it can't be checked: it is not kept. Nothing re-reads a PDF.
-                return [];
+                return null;
             }
         }
 
@@ -139,63 +129,192 @@ public static class StoredPersonalInfo
         }
 
         var cleaned = PersonalInfo.Remove(decoded);
-        return cleaned.Removed == 0 ? content : Encoding.UTF8.GetBytes(cleaned.Text);
+        var kept = cleaned.Removed == 0 ? content : Encoding.UTF8.GetBytes(cleaned.Text);
+        return new CleanedOriginal(kept, OriginalKind.Text, cleaned.Removed);
     }
 
     private static bool IsPdf(byte[] content) =>
         content.Length >= 5 && content[0] == '%' && content[1] == 'P' && content[2] == 'D' && content[3] == 'F' && content[4] == '-';
 
     /// <summary>
-    /// Clean what was stored before personal details were removed on the way in: every kept
-    /// original and every JD text line. Run once per <see cref="SweptVersion"/> at startup; running
-    /// it again changes nothing. Returns counts only; nothing it removes is logged.
+    /// What cleaning data stored before this rule would change, and with <paramref name="apply"/>,
+    /// the change itself. An admin action, never a startup step: it is previewed first, and only
+    /// changes anything when asked. One original that can't be read is skipped and named, never
+    /// allowed to stop the rest. Running it again changes nothing. Nothing removed is logged.
     /// </summary>
-    public static async Task<(int Originals, int Records)> RemoveStoredAsync(AppDbContext db, CancellationToken ct = default)
+    public static async Task<PersonalInfoPlan> PlanAsync(AppDbContext db, bool apply, CancellationToken ct = default)
     {
+        var plan = new PersonalInfoPlan { Applied = apply };
+
         // One original at a time: together they are the largest thing in the database.
-        var originals = 0;
         var ids = await db.CorpusUploads.Select(u => u.Id).OrderBy(id => id).ToListAsync(ct);
         foreach (var id in ids)
         {
             var upload = await db.CorpusUploads.SingleAsync(u => u.Id == id, ct);
-            if (CleanOriginal(upload))
+            CleanedOriginal? cleaned;
+            try
             {
-                originals++;
+                cleaned = CleanOriginal(upload.FileName, upload.Source, upload.Content);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                cleaned = null;
+            }
+
+            if (cleaned == null)
+            {
+                plan.Skipped.Add(upload.FileName);
+            }
+            else if (!ReferenceEquals(cleaned.Bytes, upload.Content))
+            {
+                plan.Count(cleaned);
+                if (apply)
+                {
+                    upload.Content = cleaned.Bytes;
+                    upload.SizeBytes = cleaned.Bytes.Length;
+                    await db.SaveChangesAsync(ct);
+                }
+            }
+
+            db.ChangeTracker.Clear();
+        }
+
+        await TextAsync(db.JobDescriptions, "Corpus JD — title or summary");
+        await TextAsync(db.JdResponsibilities, "Corpus JD — function");
+        await TextAsync(db.JdDuties, "Corpus JD — duty");
+        await TextAsync(db.JdQualificationItems, "Corpus JD — qualification");
+        await TextAsync(db.ProfileFunctionSampleDuties, "Class — sample duty");
+        await TextAsync(db.ProfileQualItems, "Class — qualification");
+        await TextAsync(db.ProfileDroppedItems, "Class — dropped item");
+        await TextAsync(db.ConsolidatedFunctionMembers, "Class — consolidated function");
+        await TextAsync(db.ConsolidatedFunctionSampleDuties, "Class — consolidated duty");
+        await TextAsync(db.ConsolidatedQualMembers, "Class — consolidated qualification");
+        await TextAsync(db.EnvelopeDuties, "Envelope — duty");
+        await TextAsync(db.EnvelopeListItems, "Envelope — list item");
+        return plan;
+
+        async Task TextAsync<T>(DbSet<T> set, string where) where T : class
+        {
+            foreach (var row in await set.ToListAsync(ct))
+            {
+                // Cleaned in memory either way; only an apply saves it.
+                if (Clean(row) > 0)
+                {
+                    plan.AddLine(where, TextOf(row));
+                }
+            }
+
+            if (apply)
+            {
                 await db.SaveChangesAsync(ct);
             }
 
             db.ChangeTracker.Clear();
         }
+    }
 
-        var records = 0;
-        records += await SweepAsync(db.JobDescriptions, ct);
-        records += await SweepAsync(db.JdResponsibilities, ct);
-        records += await SweepAsync(db.JdDuties, ct);
-        records += await SweepAsync(db.JdQualificationItems, ct);
-        records += await SweepAsync(db.ProfileFunctionSampleDuties, ct);
-        records += await SweepAsync(db.ProfileQualItems, ct);
-        records += await SweepAsync(db.ProfileDroppedItems, ct);
-        records += await SweepAsync(db.ConsolidatedFunctionMembers, ct);
-        records += await SweepAsync(db.ConsolidatedFunctionSampleDuties, ct);
-        records += await SweepAsync(db.ConsolidatedQualMembers, ct);
-        records += await SweepAsync(db.EnvelopeDuties, ct);
-        records += await SweepAsync(db.EnvelopeListItems, ct);
-        return (originals, records);
-
-        async Task<int> SweepAsync<T>(DbSet<T> set, CancellationToken token) where T : class
+    private static string TextOf(object row)
+    {
+        var jd = row as JobDescription;
+        var responsibility = row as JdResponsibility;
+        var item = row as ITextItem;
+        if (jd != null)
         {
-            var changed = 0;
-            foreach (var row in await set.ToListAsync(token))
-            {
-                if (Clean(row) > 0)
-                {
-                    changed++;
-                }
-            }
+            return jd.WorkingTitle + " — " + jd.JobSummary;
+        }
 
-            await db.SaveChangesAsync(token);
-            db.ChangeTracker.Clear();
-            return changed;
+        if (responsibility != null)
+        {
+            return responsibility.FunctionName;
+        }
+
+        return item?.Text ?? "";
+    }
+}
+
+public enum OriginalKind
+{
+    Word,
+    Pdf,
+    Text,
+}
+
+/// <summary>An original as it may be kept, and how many details were removed from its text.</summary>
+public sealed record CleanedOriginal(byte[] Bytes, OriginalKind Kind, int Removed);
+
+/// <summary>
+/// What the cleanup of stored data changes (a preview) or changed. Lines are shown already cleaned,
+/// so the preview itself carries nothing personal.
+/// </summary>
+public sealed class PersonalInfoPlan
+{
+    /// <summary>How many changed lines are listed; the rest are counted.</summary>
+    public const int ShownLines = 200;
+
+    public bool Applied { get; set; }
+
+    /// <summary>Word originals with personal details in their text.</summary>
+    public int WordFiles { get; set; }
+
+    /// <summary>Word originals whose only change is the names Word records of its authors.</summary>
+    public int WordAuthorsOnly { get; set; }
+
+    /// <summary>PDF originals, kept as their cleaned text.</summary>
+    public int PdfFiles { get; set; }
+
+    /// <summary>HRTMS exports and Classify text with personal details.</summary>
+    public int TextFiles { get; set; }
+
+    /// <summary>Stored lines of JD text that change.</summary>
+    public int TextLines { get; set; }
+
+    public List<PersonalInfoLine> Lines { get; set; } = [];
+
+    /// <summary>Originals that couldn't be read to be checked, left as they are.</summary>
+    public List<string> Skipped { get; set; } = [];
+
+    internal void Count(CleanedOriginal cleaned)
+    {
+        if (cleaned.Kind == OriginalKind.Pdf)
+        {
+            PdfFiles++;
+        }
+        else if (cleaned.Kind == OriginalKind.Word && cleaned.Removed == 0)
+        {
+            WordAuthorsOnly++;
+        }
+        else if (cleaned.Kind == OriginalKind.Word)
+        {
+            WordFiles++;
+        }
+        else
+        {
+            TextFiles++;
         }
     }
+
+    internal void AddLine(string where, string cleanedText)
+    {
+        TextLines++;
+        if (Lines.Count < ShownLines)
+        {
+            Lines.Add(new PersonalInfoLine { Where = where, Text = Excerpt(cleanedText) });
+        }
+    }
+
+    /// <summary>The cleaned text around its first removal.</summary>
+    private static string Excerpt(string text)
+    {
+        const int around = 80;
+        var at = text.IndexOf(PersonalInfo.Marker, StringComparison.Ordinal);
+        var start = Math.Max(0, at - around);
+        var end = Math.Min(text.Length, at + PersonalInfo.Marker.Length + around);
+        return (start > 0 ? "…" : "") + text[start..end].Replace('\n', ' ') + (end < text.Length ? "…" : "");
+    }
+}
+
+public sealed class PersonalInfoLine
+{
+    public string Where { get; set; } = "";
+    public string Text { get; set; } = "";
 }

@@ -10,6 +10,8 @@ import {
   usePackageApply,
   usePackageInfo,
   usePackagePreview,
+  usePersonalInfoPreview,
+  useRemovePersonalInfo,
   useClearApiKey,
   useGrantAdmin,
   useRevokeAdmin,
@@ -56,8 +58,158 @@ function SettingsPage() {
       <ApiKeyPanel />
       <AiCallsPanel />
       <PackagePanel />
+      <PersonalInfoPanel />
       <DataProtectionPanel />
     </AdminOnly>
+  );
+}
+
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Personal details in data stored before they were removed on the way in. Previewed first, and
+ * changed only when asked: Word originals are edited in place and PDFs replaced by their text,
+ * which can't be undone, so the panel points at the package export first.
+ */
+function PersonalInfoPanel() {
+  const preview = usePersonalInfoPreview();
+  const remove = useRemovePersonalInfo();
+  const plan = remove.data ?? preview.data;
+  const error = remove.error ?? preview.error;
+  const files = plan
+    ? plan.wordFiles + plan.wordAuthorsOnly + plan.pdfFiles + plan.textFiles
+    : 0;
+  const changes = plan ? files + plan.textLines : 0;
+
+  return (
+    <Card className="mt-5 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="max-w-3xl">
+          <Eyebrow>Personal details in stored data</Eyebrow>
+          <p className="mt-1 text-base text-base-content/70">
+            New job descriptions are cleaned as they arrive. This cleans what
+            was stored before: names in labelled fields, employee IDs, emails
+            and phone numbers in the kept originals and in the text of corpus
+            JDs and the classes built from them. Position numbers stay, and
+            authors&apos; saved JDs aren&apos;t touched. Word files are edited
+            in place and PDFs are kept as their text, which can&apos;t be
+            undone, so export a package above first.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            className="btn btn-outline btn-sm whitespace-nowrap"
+            disabled={preview.isPending || remove.isPending}
+            onClick={() => {
+              remove.reset();
+              preview.mutate();
+            }}
+            type="button"
+          >
+            {preview.isPending ? 'Checking…' : 'Check'}
+          </button>
+          {plan && !plan.applied && changes > 0 ? (
+            <button
+              className="btn btn-primary btn-sm whitespace-nowrap"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate()}
+              type="button"
+            >
+              {remove.isPending ? 'Removing…' : 'Remove them'}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {error ? (
+        <div className="mt-3">
+          <Note tone="red">{messageOf(error)}</Note>
+        </div>
+      ) : null}
+
+      {plan ? (
+        <div
+          className="mt-3 flex flex-col gap-3"
+          data-testid="personal-info-plan"
+        >
+          {plan.applied ? (
+            <Note tone="green">
+              Done. Cleaned {plural(files, 'file')} and{' '}
+              {plural(plan.textLines, 'line')} of JD text.
+            </Note>
+          ) : changes === 0 ? (
+            <p className="text-base text-base-content/70">
+              Nothing to remove — the stored data is clean.
+            </p>
+          ) : (
+            <p className="text-base">Removing them would change:</p>
+          )}
+          {changes > 0 ? (
+            <ul className="list-disc pl-6 text-base tnum">
+              {plan.wordFiles > 0 ? (
+                <li>
+                  {plural(plan.wordFiles, 'Word file')} with personal details in
+                  the text
+                </li>
+              ) : null}
+              {plan.wordAuthorsOnly > 0 ? (
+                <li>
+                  {plural(plan.wordAuthorsOnly, 'Word file')} where only the
+                  names Word records of its authors go
+                </li>
+              ) : null}
+              {plan.pdfFiles > 0 ? (
+                <li>{plural(plan.pdfFiles, 'PDF')}, kept as cleaned text</li>
+              ) : null}
+              {plan.textFiles > 0 ? (
+                <li>
+                  {plural(
+                    plan.textFiles,
+                    'HRTMS export or Classify submission',
+                    'HRTMS exports or Classify submissions'
+                  )}
+                </li>
+              ) : null}
+              {plan.textLines > 0 ? (
+                <li>
+                  {plural(plan.textLines, 'line')} of corpus, class or envelope
+                  text
+                </li>
+              ) : null}
+            </ul>
+          ) : null}
+          {plan.skipped.length > 0 ? (
+            <Note tone="yellow">
+              {plural(plan.skipped.length, 'file')} couldn&apos;t be read to be
+              checked, so {plan.skipped.length === 1 ? 'it was' : 'they were'}{' '}
+              left as {plan.skipped.length === 1 ? 'it is' : 'they are'}:{' '}
+              {plan.skipped.join(', ')}.
+            </Note>
+          ) : null}
+          {plan.lines.length > 0 ? (
+            <ul
+              className="max-h-80 divide-y divide-base-300 overflow-y-auto rounded-lg border border-base-300"
+              data-testid="personal-info-lines"
+            >
+              {plan.lines.map((line, i) => (
+                <li className="px-3 py-2" key={i}>
+                  <div className="text-sm text-base-content/70">
+                    {line.where}
+                  </div>
+                  <div className="text-base break-words">{line.text}</div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {plan.textLines > plan.lines.length ? (
+            <p className="text-sm text-base-content/70">
+              Showing the first {plan.lines.length} of {plan.textLines} lines.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </Card>
   );
 }
 

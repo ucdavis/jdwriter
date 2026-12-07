@@ -44,6 +44,22 @@ const plan = (applied: boolean) => ({
   ],
 });
 
+const personalPlan = (applied: boolean) => ({
+  applied,
+  lines: [
+    {
+      text: 'Please direct any questions about this position to [removed] at: [removed].',
+      where: 'Corpus JD — title or summary',
+    },
+  ],
+  pdfFiles: 1,
+  skipped: ['broken.pdf'],
+  textFiles: 0,
+  textLines: 1,
+  wordAuthorsOnly: 200,
+  wordFiles: 2,
+});
+
 describe('settings: admin whitelist', () => {
   setupRouteTest();
 
@@ -181,6 +197,53 @@ describe('settings: admin whitelist', () => {
     await waitFor(() => expect(within(screen.getByTestId('package-plan')).getByText(/Done\./)).toBeInTheDocument());
     // The same file, sent again to import: the server holds nothing between preview and import.
     expect(sent).toEqual(['preview:1', 'apply:1']);
+  });
+
+  it('checks stored data for personal details, and removes them only when asked', async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    testServer.use(
+      http.get('/api/admin/personal-info', () => {
+        calls.push('preview');
+        return HttpResponse.json(personalPlan(false));
+      }),
+      http.post('/api/admin/personal-info/remove', () => {
+        calls.push('remove');
+        return HttpResponse.json(personalPlan(true));
+      })
+    );
+    renderRoute({ initialPath: '/backend/settings' });
+
+    await user.click(await screen.findByRole('button', { name: 'Check' }));
+    const planEl = await screen.findByTestId('personal-info-plan');
+    expect(planEl).toHaveTextContent('Removing them would change:');
+    expect(planEl).toHaveTextContent(
+      '2 Word files with personal details in the text'
+    );
+    expect(planEl).toHaveTextContent(
+      '200 Word files where only the names Word records of its authors go'
+    );
+    expect(planEl).toHaveTextContent('1 PDF, kept as cleaned text');
+    expect(planEl).toHaveTextContent(
+      /1 file couldn.t be read to be checked, so it was left as it is: broken\.pdf/
+    );
+    expect(
+      within(screen.getByTestId('personal-info-lines')).getByText(
+        /to \[removed] at: \[removed]/
+      )
+    ).toBeInTheDocument();
+    expect(calls).toEqual(['preview']);
+
+    await user.click(screen.getByRole('button', { name: 'Remove them' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('personal-info-plan')).toHaveTextContent(
+        'Done. Cleaned 203 files and 1 line of JD text.'
+      )
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove them' })
+    ).not.toBeInTheDocument();
+    expect(calls).toEqual(['preview', 'remove']);
   });
 
   it('offers the one environment package export, real or scrubbed, and says what it imports', async () => {
