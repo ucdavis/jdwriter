@@ -65,7 +65,8 @@ describe('the vacancy request form', () => {
     expect(field(/^Working title/)).toHaveValue('Greenhouse Assistant');
     expect(field(/^Bargaining unit/)).toHaveValue('TX');
     expect(field(/^Salary grade/)).toHaveValue('STEPS');
-    expect(field(/^Department name/)).toHaveValue('Plant Sciences');
+    // A type-ahead: the browser offers the department list, so it reads as a combobox.
+    expect(screen.getByRole('combobox', { name: /^Department name/ })).toHaveValue('Plant Sciences');
     expect(field(/^Division/)).toHaveValue('College of Agricultural and Environmental Sciences');
     await waitFor(() => expect(document.title).toBe('Vacancy request · JDWriter'));
   });
@@ -136,6 +137,19 @@ describe('the vacancy request form', () => {
     expect(screen.getByTestId('salary-note')).toHaveTextContent('Represented titles are paid on their union’s step scale — HR fills this in.');
     expect(field(/^Minimum \(annual\)/)).toHaveValue('');
     expect(asked).toBe(false);
+  });
+
+  it('suggests departments as one is typed, and still takes any other', async () => {
+    const user = userEvent.setup();
+    renderRoute({ initialPath: '/vrf' });
+    const department = await screen.findByLabelText(/^Department name/);
+
+    await waitFor(() => expect(department.getAttribute('list')).toBeTruthy());
+    const options = [...document.querySelectorAll(`#${department.getAttribute('list')} option`)].map((o) => o.getAttribute('value'));
+    expect(options).toContain('Plant Pathology');
+
+    await user.type(department, 'A Unit Not Listed');
+    expect(department).toHaveValue('A Unit Not Listed');
   });
 
   it('asks only what applies: the vacated date for a backfill, the funding question for a contract', async () => {

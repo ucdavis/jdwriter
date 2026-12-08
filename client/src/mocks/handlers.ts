@@ -33,6 +33,7 @@ import type {
   ClassProfileResponse,
   ClassSummaryResponse,
   CoverageReport,
+  CheckedChange,
   EnvelopeCheckResponse,
   ExtractResponse,
   FitSuggestResponse,
@@ -488,12 +489,24 @@ export const handlers = [
     });
   }),
 
+  http.get('/api/build/departments', () =>
+    HttpResponse.json({ departments: ['Animal Science', 'Entomology/Nematology', 'Plant Pathology', 'Plant Sciences'] })
+  ),
+
   http.post('/api/build/check', async ({ request }) => {
     const body = (await request.json()) as BuildRequest;
     await delay(500);
     const many = body.addedItems.length > 2;
+    // Like the server: every addition, edit and rewritten summary comes back with its verdict.
+    const verdict: EnvelopeCheckResponse['verdict'] = many ? 'out_of_envelope' : 'in_envelope';
+    const changes: CheckedChange[] = [
+      ...body.addedItems.map((text) => ({ kind: 'added' as const, original: null, reason: '', text, verdict })),
+      ...(body.editedItems ?? []).map((e) => ({ kind: 'edited' as const, original: e.original, reason: '', text: e.text, verdict })),
+      ...(body.jobSummary ? [{ kind: 'summary' as const, original: null, reason: '', text: body.jobSummary, verdict }] : []),
+    ];
     return HttpResponse.json<EnvelopeCheckResponse>({
       betterFitChecked: false,
+      changes,
       matchedSignals: many ? ['Supervises other staff', 'Sets unit budget'] : [],
       rationale: many
         ? 'The additions describe supervisory and budget responsibility, which belong to a higher class.'
