@@ -4,10 +4,12 @@ import { CheckResult } from './CheckResult.tsx';
 import { DutiesEditor } from './DutiesEditor.tsx';
 import { FinalJd } from './FinalJd.tsx';
 import { Link } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import { messageOf } from '@/features/browse/NlIntake.tsx';
 import { SectionEditor } from './SectionEditor.tsx';
 import { SummaryEditor } from './SummaryEditor.tsx';
 import {
+  departmentsQueryOptions,
   useAssembleJd,
   useBetterFit,
   useEnvelopeCheck,
@@ -120,7 +122,9 @@ export const BuildFlow = ({
 
 }) => {
   const [step, setStep] = useState<Step>('duties');
-  const state = useBuildState(envelope, draft?.state, role);
+  const state = useBuildState(envelope, draft?.state, role, title);
+  // Suggestions only: if they can't be fetched, the department is typed as before.
+  const departments = useQuery(departmentsQueryOptions());
   const saveDraft = useSaveDraft();
   const check = useEnvelopeCheck();
   const betterFit = useBetterFit();
@@ -166,11 +170,18 @@ export const BuildFlow = ({
     setStep(next);
   };
 
-  // The check stays on this page; continuing is a separate step the author takes after reading it.
+  // A check with something to read stays on this page, so the author sees how each change was
+  // judged before moving on. One with nothing to review — the duties fit and no line was added or
+  // reworded — moves straight on.
   const checkDuties = () => {
     const key = state.checkKey;
     check.mutate(state.buildRequest(slug), {
-      onSuccess: (result) => setDutiesCheck({ key, result }),
+      onSuccess: (result) => {
+        setDutiesCheck({ key, result });
+        if (result.verdict === 'in_envelope' && (result.changes ?? []).length === 0) {
+          go('requirements');
+        }
+      },
     });
   };
 
@@ -253,12 +264,17 @@ export const BuildFlow = ({
   const fitWords = (v: EnvelopeCheckResponse['verdict']) =>
     v === 'out_of_envelope' ? 'do not fit the class' : v === 'borderline' ? 'stretch the class but fit it' : 'fit the class';
   const shownCheck = step === 'duties' ? dutiesCurrent : accepted ? finalCheck.result : null;
+  // The duties check moved the author on by itself: nothing to review.
+  const passedClean =
+    step === 'requirements' && dutiesCurrent?.verdict === 'in_envelope' && (dutiesCurrent.changes ?? []).length === 0;
   const announcement = check.isPending
     ? 'Checking…'
     : assemble.isPending
       ? 'Assembling your job description…'
       : step === 'final' && assemble.data
         ? 'Your job description is assembled.'
+        : passedClean && !finalCheck
+          ? 'Check complete: your duties fit the class, with nothing to review. Now on the requirements step.'
         : shownCheck
           ? `Check complete: your changes ${fitWords(shownCheck.verdict)}.${
               (shownCheck.changes?.length ?? 0) > 0 ? ' Each change shows its verdict and reason under it.' : ''
@@ -302,8 +318,9 @@ export const BuildFlow = ({
               <Field
                 label="Department"
                 onChange={state.setDepartment}
-                placeholder="e.g. Plant Pathology"
+                placeholder="Start typing, e.g. Plant Pathology"
                 required
+                suggestions={departments.data}
                 value={state.department}
               />
             </div>
@@ -408,6 +425,11 @@ export const BuildFlow = ({
             remove, or add your own in the sections below. Once you&apos;re done, we&apos;ll do a
             final check and let you know if we need to change anything.
           </p>
+          {passedClean ? (
+            <p className="mt-2 text-base text-success-ink" data-testid="duties-passed">
+              ✓ Your duties fit the class, with no added or reworded lines to review.
+            </p>
+          ) : null}
           </div>
 
           <SectionEditor guardAdd={state.guardAdd} items={state.certs} setItems={state.setCerts} title="Licenses & certifications" verdicts={finalVerdicts} />

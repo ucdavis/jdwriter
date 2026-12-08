@@ -1,7 +1,7 @@
 import { renderRoute, setupRouteTest } from '@/test/renderRoute.tsx';
 import { testServer } from '@/test/mswUtils.ts';
 import { checkAndContinue, fillDepartment } from '@/test/build.ts';
-import type { BuildRequest, EnvelopeCheckResponse } from '@/lib/contracts.ts';
+import type { BuildRequest, CheckedChange, EnvelopeCheckResponse } from '@/lib/contracts.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -23,8 +23,15 @@ const countChecks = (...verdicts: Array<EnvelopeCheckResponse['verdict']>) => {
   const seen: BuildRequest[] = [];
   testServer.use(
     http.post('/api/build/check', async ({ request }) => {
-      seen.push((await request.json()) as BuildRequest);
-      return HttpResponse.json(verdict(verdicts[Math.min(seen.length - 1, verdicts.length - 1)]));
+      const body = (await request.json()) as BuildRequest;
+      seen.push(body);
+      const v = verdicts[Math.min(seen.length - 1, verdicts.length - 1)];
+      // Like the server: each addition and edit comes back with its verdict.
+      const changes: CheckedChange[] = [
+        ...body.addedItems.map((text) => ({ kind: 'added' as const, original: null, reason: '', text, verdict: v })),
+        ...(body.editedItems ?? []).map((e) => ({ kind: 'edited' as const, original: e.original, reason: '', text: e.text, verdict: v })),
+      ];
+      return HttpResponse.json({ ...verdict(v), changes });
     })
   );
   return seen;
@@ -43,7 +50,7 @@ const sentOnCheck = async (user: ReturnType<typeof userEvent.setup>) => {
   const checks = countChecks('in_envelope');
   await fillDepartment(user);
   await user.click(screen.getByRole('button', { name: 'Check my duties' }));
-  await screen.findByRole('button', { name: /^Continue/ });
+  await waitFor(() => expect(checks).toHaveLength(1));
   return checks[0];
 };
 
@@ -81,15 +88,41 @@ describe('the guided build', () => {
     open();
 
     await fillDepartment(user);
+    await user.type(screen.getAllByRole('textbox', { name: /^Wording: / })[0], ' Weekly.');
     await user.click(await screen.findByRole('button', { name: 'Check my duties' }));
 
-    // The result is shown on the duties step, before moving on.
+    // A change to read: the result is shown on the duties step, before moving on.
     expect(await screen.findByText('Check completed!')).toBeInTheDocument();
     expect(screen.getByTestId('duties-intro')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continue to requirements →' }));
     expect(await screen.findByTestId('requirements-intro')).toBeInTheDocument();
     expect(screen.getByText('Preferred qualifications')).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Job summary' })).not.toBeInTheDocument();
+    expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Requirements');
+  });
+
+  it('starts with the class title as the working title, and suggests departments as one is typed', async () => {
+    open();
+
+    expect(await screen.findByLabelText('Working title')).toHaveValue('Lab Ast 1');
+    const department = screen.getByLabelText(/^Department/);
+    await waitFor(() => expect(department.getAttribute('list')).toBeTruthy());
+    const options = [...document.querySelectorAll(`#${CSS.escape(department.getAttribute('list')!)} option`)].map((o) =>
+      o.getAttribute('value')
+    );
+    expect(options).toEqual(['Animal Science', 'Entomology/Nematology', 'Plant Pathology', 'Plant Sciences']);
+  });
+
+  it('moves straight on to the requirements when the check has nothing to review', async () => {
+    const user = userEvent.setup();
+    countChecks('in_envelope');
+    open();
+
+    await fillDepartment(user);
+    await user.click(await screen.findByRole('button', { name: 'Check my duties' }));
+
+    expect(await screen.findByTestId('requirements-intro')).toBeInTheDocument();
+    expect(screen.getByTestId('duties-passed')).toHaveTextContent('Your duties fit the class');
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Requirements');
   });
 
@@ -162,7 +195,7 @@ describe('the guided build', () => {
     expect(await screen.findByTestId('slow-note')).toHaveTextContent('This can take a minute or so.');
 
     release();
-    await screen.findByRole('button', { name: /^Continue/ });
+    await screen.findByTestId('requirements-intro');
     expect(screen.queryByTestId('slow-note')).not.toBeInTheDocument();
   });
 
@@ -321,11 +354,12 @@ describe('the guided build', () => {
     countChecks('in_envelope', 'in_envelope');
     open();
     await fillDepartment(user);
+    const box = screen.getAllByRole('textbox', { name: /^Wording: / })[0];
+    await user.type(box, ' Weekly.');
     await user.click(await screen.findByRole('button', { name: 'Check my duties' }));
     await screen.findByRole('button', { name: 'Continue to requirements →' });
 
-    const box = screen.getAllByRole('textbox', { name: /^Wording: / })[0];
-    await user.type(box, ' Weekly.');
+    await user.type(box, ' Again.');
 
     expect(screen.getByTestId('check-stale')).toHaveTextContent('check them again');
     expect(screen.queryByRole('button', { name: 'Continue to requirements →' })).not.toBeInTheDocument();
@@ -458,7 +492,7 @@ describe('the guided build', () => {
       await user.type(screen.getByLabelText(/How many people/), '4');
       const checks = countChecks('in_envelope');
       await user.click(screen.getByRole('button', { name: 'Check my duties' }));
-      await screen.findByRole('button', { name: 'Continue to requirements →' });
+      await waitFor(() => expect(checks).toHaveLength(1));
       expect([checks[0].supervises, checks[0].supervisesCount]).toEqual([true, 4]);
     });
 

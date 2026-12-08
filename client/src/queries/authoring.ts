@@ -28,6 +28,19 @@ import type {
 const post = <TBody, TResult>(url: string) => (body: TBody) =>
   fetchJson<TResult>(url, { body: JSON.stringify(body), method: 'POST' });
 
+/**
+ * Departments to suggest as one is typed: every department a JD names or an author typed on a
+ * saved JD, once each, in readable case. Suggestions only — a department not on the list is still
+ * accepted. Keyed under 'jds' so saving a JD (which invalidates 'jds') brings a new one in at once.
+ */
+export const departmentsQueryOptions = () =>
+  queryOptions({
+    queryFn: () => fetchJson<{ departments: string[] }>('/api/build/departments'),
+    queryKey: ['jds', 'departments'] as const,
+    select: (data) => data.departments,
+    staleTime: 60 * 60 * 1000,
+  });
+
 /** Free-text role description to ranked classes. */
 export const useIntakeMatch = () =>
   useMutation({

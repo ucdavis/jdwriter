@@ -115,6 +115,18 @@ public class FitRewriterTests
     };
 
     [Fact]
+    public async Task The_draft_takes_the_class_title_not_the_source_documents()
+    {
+        // Titles are standardized over time: an author who wants another types it in deliberately.
+        var (rewrite, _) = await Run(Budget, TypicalPlan);
+
+        rewrite.Inputs.WorkingTitle.Should().Be("Financial Anl 3 Cx");
+        rewrite.Inputs.Department.Should().Be("Plant Sciences");
+        using var doc = JsonDocument.Parse(rewrite.DraftState);
+        doc.RootElement.GetProperty("workingTitle").GetString().Should().Be("Financial Anl 3 Cx");
+    }
+
+    [Fact]
     public async Task Time_is_the_incumbents_own_rescaled_to_exactly_100()
     {
         // 70 + 50 placed (the 10% outside is dropped): 120 rescales to 58 / 42.
@@ -142,7 +154,7 @@ public class FitRewriterTests
         // The class's qualifications are its guidelines and all stand.
         rewrite.Inputs.KeptEducation.Should().Equal("Bachelor's degree in accounting.");
         rewrite.Inputs.KeptMinKSA.Should().Equal("Advanced Excel.");
-        rewrite.Inputs.WorkingTitle.Should().Be("Budget Analyst");
+        rewrite.Inputs.WorkingTitle.Should().Be("Financial Anl 3 Cx", "the class title, never the source document's");
     }
 
     [Fact]
@@ -164,7 +176,7 @@ public class FitRewriterTests
         using var doc = JsonDocument.Parse(rewrite.DraftState);
         var root = doc.RootElement;
         root.GetProperty("version").GetInt32().Should().Be(1);
-        root.GetProperty("workingTitle").GetString().Should().Be("Budget Analyst");
+        root.GetProperty("workingTitle").GetString().Should().Be("Financial Anl 3 Cx");
         root.GetProperty("department").GetString().Should().Be("Plant Sciences");
 
         // One entry per envelope function, in envelope order, as the build screen expects.

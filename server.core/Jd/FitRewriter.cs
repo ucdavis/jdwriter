@@ -189,7 +189,7 @@ public sealed partial class FitRewriter : IFitRewriter
             Label = "fit.rewrite",
         }, ct);
 
-        return Assemble(envelope, functions, incumbent, resps, plan, mode);
+        return Assemble(envelope, functions, incumbent, resps, plan, target.Title, mode);
     }
 
     private static string BuildUser(
@@ -249,6 +249,7 @@ public sealed partial class FitRewriter : IFitRewriter
         JobDescription incumbent,
         List<JdResponsibility> resps,
         RewritePlan plan,
+        string classTitle,
         RewriteMode mode = RewriteMode.Correct)
     {
         var dutiesOf = functions.Select(f => f.Duties.OrderBy(d => d.Ordinal).Select(d => d.Text).ToList()).ToList();
@@ -380,7 +381,9 @@ public sealed partial class FitRewriter : IFitRewriter
         var resps0 = new List<object>();
         var inputs = new BuildInputs
         {
-            WorkingTitle = incumbent.WorkingTitle,
+            // Always the class title, never the source document's (decided 2026-12-07): titles are
+            // standardized over time, so an author who wants another one types it in deliberately.
+            WorkingTitle = classTitle,
             Department = incumbent.DepartmentName,
         };
 

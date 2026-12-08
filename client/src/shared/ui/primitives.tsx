@@ -174,11 +174,23 @@ export const Fact = ({
 );
 
 /** A labelled text input. */
+const listId = (label: string) => `${label.toLowerCase().replaceAll(/[^\da-z]+/g, '-')}-suggestions`;
+
+/** Type-ahead choices for an input, through the browser's own list: free text still allowed. */
+export const Suggestions = ({ id, values }: { id: string; values: string[] }) => (
+  <datalist id={id}>
+    {values.map((v) => (
+      <option key={v} value={v} />
+    ))}
+  </datalist>
+);
+
 export const Field = ({
   label,
   onChange,
   placeholder,
   required = false,
+  suggestions,
   value,
 }: {
   label: string;
@@ -186,6 +198,8 @@ export const Field = ({
   placeholder?: string;
   /** Marked in the label and on the input; the caller decides what it blocks. */
   required?: boolean;
+  /** Offered as the author types; anything else may still be entered. */
+  suggestions?: string[];
   value: string;
 }) => (
   <label className="block">
@@ -200,10 +214,12 @@ export const Field = ({
     <input
       aria-required={required || undefined}
       className="input input-bordered mt-1 w-full text-base"
+      list={suggestions ? listId(label) : undefined}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       value={value}
     />
+    {suggestions ? <Suggestions id={listId(label)} values={suggestions} /> : null}
   </label>
 );
 

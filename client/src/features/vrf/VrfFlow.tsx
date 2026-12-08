@@ -1,12 +1,12 @@
 import { messageOf } from '@/features/browse/NlIntake.tsx';
 import { clearSessionState, getSessionState, setSessionState, useSessionState } from '@/lib/sessionState.ts';
 import { classListQueryOptions, classProfileQueryOptions } from '@/queries/classes.ts';
-import { useExtractDocument } from '@/queries/authoring.ts';
+import { departmentsQueryOptions, useExtractDocument } from '@/queries/authoring.ts';
 import { savedJdQueryOptions, useSavedJds } from '@/queries/jds.ts';
 import { contextOf, useDownloadVrf } from '@/queries/vrf.ts';
 import { SalaryRangeNote } from './SalaryRangeNote.tsx';
 import { useUser } from '@/shared/auth/UserContext.tsx';
-import { Card, Eyebrow, NoPersonalInfo, Note, SlowNote } from '@/shared/ui/primitives.tsx';
+import { Card, Eyebrow, NoPersonalInfo, Note, SlowNote, Suggestions } from '@/shared/ui/primitives.tsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { MagicWand } from './MagicWand.tsx';
@@ -52,6 +52,8 @@ export const VrfFlow = ({ jdId }: { jdId?: number }) => {
   const [step, setStep] = useSessionState<StepKey>(`${KEY}step`, 'position');
   const [filledFrom, setFilledFrom] = useSessionState<string | null>(`${KEY}from`, null);
   const download = useDownloadVrf();
+  // Suggestions only: if they can't be fetched, the department is typed as before.
+  const departments = useQuery(departmentsQueryOptions());
 
   // Always from the latest value: a draft that lands after a wait must not undo edits made meanwhile.
   const update = (patch: Partial<VrfForm>) => setSessionState(`${KEY}form`, { ...getSessionState(`${KEY}form`, initial), ...patch });
@@ -99,7 +101,7 @@ export const VrfFlow = ({ jdId }: { jdId?: number }) => {
           <Card className="p-5">
             <Eyebrow>The position</Eyebrow>
             <Grid>
-              <Text form={form} label="Department name" name="department" required update={update} />
+              <Text form={form} label="Department name" name="department" required suggestions={departments.data} update={update} />
               <Text form={form} label="Division/School/College" name="division" required update={update} />
               <Text form={form} hint="As HR's list has it, e.g. LAB AST 1" label="Payroll title" name="payrollTitle" required update={update} />
               <Text form={form} label="Job code" name="jobCode" required update={update} />
@@ -467,6 +469,7 @@ const Text = ({
   label,
   name,
   required = false,
+  suggestions,
   type = 'text',
   update,
 }: {
@@ -475,6 +478,8 @@ const Text = ({
   label: string;
   name: TextKey;
   required?: boolean;
+  /** Offered as the author types; anything else may still be entered. */
+  suggestions?: string[];
   type?: 'date' | 'email' | 'text';
   update: (patch: Partial<VrfForm>) => void;
 }) => (
@@ -486,10 +491,12 @@ const Text = ({
     <input
       aria-required={required || undefined}
       className="input input-bordered mt-1 w-full text-base"
+      list={suggestions ? `${name}-suggestions` : undefined}
       onChange={(e) => update({ [name]: e.target.value })}
       type={type}
       value={form[name]}
     />
+    {suggestions ? <Suggestions id={`${name}-suggestions`} values={suggestions} /> : null}
     {/* Below the box, so boxes side by side line up whether or not each has a hint. */}
     {hint ? <span className="mt-1 block text-sm text-base-content/70">{hint}</span> : null}
   </label>

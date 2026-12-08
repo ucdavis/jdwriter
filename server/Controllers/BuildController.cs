@@ -122,6 +122,14 @@ public class BuildController : ApiControllerBase
     }
 
     /// <summary>
+    /// Departments to suggest as an author types one: those the corpus names, in readable case.
+    /// Suggestions only; a department not on the list is still accepted.
+    /// </summary>
+    [HttpGet("departments")]
+    public async Task<IActionResult> Departments(CancellationToken ct) =>
+        Ok(new { departments = await Server.Core.Jd.Departments.ListAsync(_db, ct) });
+
+    /// <summary>
     /// Do the author's additions still belong in this class?
     ///
     /// The check polices ADDITIONS only, and is skipped outright when there are none — an author

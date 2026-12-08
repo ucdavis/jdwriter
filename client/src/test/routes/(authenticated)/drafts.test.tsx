@@ -65,7 +65,11 @@ describe('drafts', () => {
     );
     renderRoute({ initialPath: '/class/009605-lab-ast-1' });
 
-    await user.type(await screen.findByLabelText('Working title'), 'Greenhouse Tech');
+    // A new JD starts with the class title; another is typed in deliberately.
+    const title = await screen.findByLabelText('Working title');
+    expect(title).toHaveValue('Lab Ast 1');
+    await user.clear(title);
+    await user.type(title, 'Greenhouse Tech');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(await screen.findByTestId('draft-saved')).toHaveTextContent('Draft saved');

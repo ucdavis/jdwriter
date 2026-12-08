@@ -101,7 +101,12 @@ export const asDraftState = (value: unknown): DraftState | null =>
 export const useBuildState = (
   envelope: EnvelopeSections,
   initial?: DraftState | null,
-  role: RoleDefaults = { cannotSupervise: null, supervisory: false }
+  role: RoleDefaults = { cannotSupervise: null, supervisory: false },
+  /**
+   * A new JD's working title is the class title (decided 2026-12-07): titles are standardized over
+   * time, so an author who wants another one changes it deliberately.
+   */
+  classTitle = ''
 ) => {
   const [supervisesChoice, setSupervises] = useState<YesNo>(
     initial?.supervises ?? (role.supervisory && !role.cannotSupervise ? 'yes' : 'no')
@@ -114,7 +119,7 @@ export const useBuildState = (
   const supervisionReady =
     supervises === 'no' || (Number.isInteger(count) && count >= 1 && count <= 10_000);
 
-  const [workingTitle, setWorkingTitle] = useState(initial?.workingTitle ?? '');
+  const [workingTitle, setWorkingTitle] = useState(initial?.workingTitle ?? classTitle);
   const [department, setDepartment] = useState(initial?.department ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [summary, setSummary] = useState(initial?.summary ?? envelope.summary);

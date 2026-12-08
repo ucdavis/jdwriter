@@ -104,9 +104,25 @@ describe('accessibility', () => {
     renderRoute({ initialPath: `/class/${SLUG}` });
     await fillDepartment(user);
 
+    // Nothing added or reworded: the check moves on by itself, and says so.
     await user.click(await screen.findByRole('button', { name: 'Check my duties' }));
+    await screen.findByTestId('requirements-intro');
+    expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain(
+      'Check complete: your duties fit the class, with nothing to review. Now on the requirements step.'
+    );
+  });
+
+  it('announces a duties check with changes to read, which stays on the page', async () => {
+    const user = userEvent.setup();
+    renderRoute({ initialPath: `/class/${SLUG}` });
+    await fillDepartment(user);
+    await user.type(screen.getAllByRole('textbox', { name: /^Wording: / })[0], ' Weekly.');
+
+    await user.click(screen.getByRole('button', { name: 'Check my duties' }));
     await screen.findByRole('button', { name: /^Continue/ });
-    expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain('Check complete: your changes fit the class.');
+    expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain(
+      'Check complete: your changes fit the class. Each change shows its verdict and reason under it.'
+    );
   });
 
   it('announces an error as it appears', async () => {
