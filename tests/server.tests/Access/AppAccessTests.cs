@@ -44,9 +44,15 @@ public class AppAccessTests
 
         (await access.GrantAsync(" JDoe@UCDavis.edu ", null)).Should().Be("jdoe");
         (await access.HasAccessAsync("jdoe")).Should().BeTrue();
+        (await access.IsApprovedAsync("jdoe")).Should().BeTrue();
+
+        // The role check asks about admin first, so the approved list alone leaves admins out.
+        (await access.IsApprovedAsync("boss")).Should().BeFalse();
+        (await access.IsApprovedAsync(null)).Should().BeFalse();
 
         await access.RevokeAsync("jdoe");
         (await access.HasAccessAsync("jdoe")).Should().BeFalse();
+        (await access.IsApprovedAsync("jdoe")).Should().BeFalse();
 
         var notALogin = () => access.GrantAsync("someone@gmail.com", null);
         await notALogin.Should().ThrowAsync<ArgumentException>();

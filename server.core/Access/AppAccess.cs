@@ -50,8 +50,21 @@ public sealed class AppAccess
             return false;
         }
 
-        return await _admins.IsAdminAsync(loginId, ct)
-               || await _db.AccessGrants.AnyAsync(g => g.LoginId == loginId, ct);
+        return await _admins.IsAdminAsync(loginId, ct) || await IsApprovedAsync(loginId, ct);
+    }
+
+    /// <summary>
+    /// On the approved list, not counting admins. For the per-request role check, which has
+    /// already asked about admin and should not ask again.
+    /// </summary>
+    public async Task<bool> IsApprovedAsync(string? loginId, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(loginId))
+        {
+            return false;
+        }
+
+        return await _db.AccessGrants.AnyAsync(g => g.LoginId == loginId, ct);
     }
 
     /// <summary>The approved logins, and everyone who has signed in without access.</summary>
