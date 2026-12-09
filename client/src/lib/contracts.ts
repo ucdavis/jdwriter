@@ -697,11 +697,47 @@ export type AiCall = {
   effort: string;
   inputTokens: number | null;
   label: string;
+  /** The model or Azure deployment name. */
+  model?: string;
   ms: number;
   outcome: string;
   outputTokens: number | null;
   provider: string;
   reasoningTokens: number | null;
+};
+
+/** Dollars per million tokens. `isDefault`: no admin has set it, so it is the $2 default. */
+export type AiPrice = { inputPerMillion: number; isDefault: boolean; outputPerMillion: number };
+
+export type AiUsageTotals = { calls: number; cost: number; inputTokens: number; outputTokens: number };
+
+/** One person's AI use over the period. `userId` null: calls made with nobody signed in. */
+export type AiUsageUserRow = AiUsageTotals & {
+  email: string | null;
+  lastAt: string;
+  name: string;
+  userId: number | null;
+};
+
+export type AiUsageModelRow = AiUsageTotals & { model: string; price: AiPrice; provider: string };
+
+/** Back end → AI usage: counts and estimated cost per person and per model. Never content. */
+export type AiUsageSummary = {
+  days: number;
+  models: AiUsageModelRow[];
+  totals: AiUsageTotals;
+  users: AiUsageUserRow[];
+};
+
+export type AiUsageUserDetail = {
+  days: number;
+  name: string;
+  /** By campus day, oldest first. */
+  perDay: Array<AiUsageTotals & { day: string }>;
+  /** By step, most costly first. */
+  perStep: Array<AiUsageTotals & { label: string }>;
+  totals: AiUsageTotals;
+  userId: number | null;
 };
 
 export type ReparseSummary = {

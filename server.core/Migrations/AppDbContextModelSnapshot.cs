@@ -83,6 +83,53 @@ namespace server.core.Migrations
                     b.ToTable("AdminGrants");
                 });
 
+            modelBuilder.Entity("Server.Core.Domain.AiUsage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("InputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<long>("Ms")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("OutputTokens")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("At");
+
+                    b.HasIndex("UserId", "At");
+
+                    b.ToTable("AiUsages");
+                });
+
             modelBuilder.Entity("Server.Core.Domain.AppSecret", b =>
                 {
                     b.Property<int>("Id")
@@ -2032,6 +2079,16 @@ namespace server.core.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("GrantedBy");
+                });
+
+            modelBuilder.Entity("Server.Core.Domain.AiUsage", b =>
+                {
+                    b.HasOne("Server.Core.Domain.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Server.Core.Domain.AppSecret", b =>

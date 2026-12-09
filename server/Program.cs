@@ -127,7 +127,11 @@ try
     var llmOptions = LlmOptions.From(builder.Configuration);
     builder.Services.AddSingleton(llmOptions);
     builder.Services.AddSingleton<IApiKeySource, ApiKeySource>();
-    builder.Services.AddSingleton<AiCallLog>();
+    // Every call's usage is kept with who made it, for Back end → AI usage (counts, never content).
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddSingleton<AiUsageWriter>();
+    builder.Services.AddSingleton(sp => new AiCallLog(sp.GetRequiredService<AiUsageWriter>()));
     builder.Services.AddScoped<ApiKeySettings>();
     builder.Services.AddHttpClient(OpenAiStructuredLlm.HttpClientName, c => c.Timeout = TimeSpan.FromMinutes(5));
     if (llmOptions.Provider == LlmProvider.Anthropic)

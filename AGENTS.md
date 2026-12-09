@@ -111,6 +111,13 @@ its support. The footer's "Report a problem" goes to the app's own admins (Back 
 to CRU's help desk. Reports — kind, message, page path (no query string), browser, sender — live in
 the database only and are never logged: a message may quote a job description.
 
+**AI usage is kept per user** (decided 2026-12-08), so an admin can see a heavy user and limit them
+if needed (Back end → AI usage). Each call that used tokens is kept (`AiUsage`) with the signed-in
+user, step label, model, token counts and time — never the prompt, the answer or any JD text
+(`Nothing_but_counts_and_names_of_steps_is_kept` guards the columns) — for 30 days, then deleted.
+Cost is an estimate worked out when the page is read, from a per-model price an admin sets ($2 per
+million tokens until then).
+
 **Access is an allow-list in the app** (decided 2026-10-28, at CRU's request — not gated in Azure).
 The Author role goes only to approved campus logins (`AccessGrants`) and admins; anyone else who
 signs in gets no role, is sent to `/request-access`, and every endpoint refuses them. That works only

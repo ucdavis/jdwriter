@@ -35,6 +35,9 @@ public sealed class OpenAiStructuredLlm : IStructuredLlm
 
     private readonly AiCallLog? _calls;
 
+    /// <summary>Into the admin's call log, and the usage record when tokens were used.</summary>
+    private Task Record(AiCall call) => _calls?.RecordAsync(call) ?? Task.CompletedTask;
+
     public OpenAiStructuredLlm(IHttpClientFactory http, IApiKeySource keys, LlmOptions options, ILogger<OpenAiStructuredLlm> logger, AiCallLog? calls = null)
     {
         _calls = calls;
@@ -166,9 +169,9 @@ public sealed class OpenAiStructuredLlm : IStructuredLlm
 
         if (Busy(response, text))
         {
-            _calls?.Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds, null, null, null,
+            await Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds, null, null, null,
                 withEffort ? request.Effort.ToString().ToLowerInvariant() : "default", _options.Provider.ToString(),
-                $"busy: HTTP {(int)response.StatusCode}"));
+                $"busy: HTTP {(int)response.StatusCode}", _options.EffectiveModel));
             throw new StructuredLlmBusyException($"{label}: the AI provider is busy — {ProviderError(text)}");
         }
 
@@ -179,9 +182,9 @@ public sealed class OpenAiStructuredLlm : IStructuredLlm
 
         if (!response.IsSuccessStatusCode)
         {
-            _calls?.Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds, null, null, null,
+            await Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds, null, null, null,
                 withEffort ? request.Effort.ToString().ToLowerInvariant() : "default", _options.Provider.ToString(),
-                $"failed: HTTP {(int)response.StatusCode}"));
+                $"failed: HTTP {(int)response.StatusCode}", _options.EffectiveModel));
             // The provider's own message helps diagnose a bad deployment name or schema; it never
             // contains the key, which travels only in a header.
             throw new StructuredLlmException(
@@ -211,11 +214,11 @@ public sealed class OpenAiStructuredLlm : IStructuredLlm
             label, clock.ElapsedMilliseconds, root["usage"]?["prompt_tokens"], root["usage"]?["completion_tokens"],
             root["usage"]?["completion_tokens_details"]?["reasoning_tokens"],
             withEffort ? request.Effort.ToString().ToLowerInvariant() : "default", _options.Provider);
-        _calls?.Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds,
+        await Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds,
             Number(root["usage"]?["prompt_tokens"]), Number(root["usage"]?["completion_tokens"]),
             Number(root["usage"]?["completion_tokens_details"]?["reasoning_tokens"]),
             withEffort ? request.Effort.ToString().ToLowerInvariant() : _effortRefused ? "refused — default" : "default",
-            _options.Provider.ToString(), "ok"));
+            _options.Provider.ToString(), "ok", _options.EffectiveModel));
         if (_tokenDebug)
         {
             _logger.LogInformation("[tok] {Label} in={In} out={Out} provider={Provider}",
