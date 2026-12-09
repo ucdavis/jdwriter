@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Server.Core.Ai;
 using Server.Core.Data;
 using Server.Core.Domain;
@@ -122,12 +123,20 @@ public class BuildController : ApiControllerBase
     }
 
     /// <summary>
-    /// Departments to suggest as an author types one: those the corpus names, in readable case.
-    /// Suggestions only; a department not on the list is still accepted.
+    /// Departments to suggest as an author types one: those the corpus and finished JDs name, in
+    /// readable case. Suggestions only; a department not on the list is still accepted.
     /// </summary>
     [HttpGet("departments")]
-    public async Task<IActionResult> Departments(CancellationToken ct) =>
-        Ok(new { departments = await Server.Core.Jd.Departments.ListAsync(_db, ct) });
+    public async Task<IActionResult> Departments([FromServices] IMemoryCache cache, CancellationToken ct) =>
+        Ok(new
+        {
+            // Every author's build page asks for it; a new department can wait a few minutes.
+            departments = await cache.GetOrCreateAsync("jd-departments", entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                return Server.Core.Jd.Departments.ListAsync(_db, ct);
+            }),
+        });
 
     /// <summary>
     /// Do the author's additions still belong in this class?
