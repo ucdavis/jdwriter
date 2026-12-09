@@ -137,7 +137,14 @@ public sealed partial class CorpusDocuments
         var text = PersonalInfo.Remove(extraction.Text).Text;
         if (kind == DocKind.Docx)
         {
-            bytes = WordPersonalInfo.Remove(bytes).Bytes;
+            try
+            {
+                bytes = WordPersonalInfo.Remove(bytes).Bytes;
+            }
+            catch (ExtractionException ex)
+            {
+                return Failed(outcome, ex.Message);
+            }
         }
 
         var index = await _titleCodes.GetAsync(ct);
