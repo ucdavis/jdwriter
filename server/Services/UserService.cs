@@ -84,7 +84,8 @@ public class UserService : IUserService
             return [AppRoles.Author, AppRoles.Admin];
         }
 
-        return await _access.HasAccessAsync(loginId) ? [AppRoles.Author] : [];
+        // Not HasAccessAsync: that asks about admin again, a second query on every request.
+        return await _access.IsApprovedAsync(loginId) ? [AppRoles.Author] : [];
     }
 
     public async Task<ClaimsPrincipal?> UpdateUserPrincipalIfNeeded(ClaimsPrincipal principal)
