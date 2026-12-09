@@ -560,11 +560,3 @@ export const useRevokeAccess = () => {
   });
 };
 
-/** Approve everyone who has signed in without access: once, when the allow-list starts. */
-export const useApproveWaiting = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => fetchJson<{ approved: number }>('/api/admin/access/approve-waiting', { method: 'POST' }),
-    onSuccess: () => accessChanged(queryClient),
-  });
-};

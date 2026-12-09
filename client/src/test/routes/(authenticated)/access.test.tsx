@@ -71,10 +71,6 @@ describe('the access allow-list', () => {
         calls.push(`grant ${((await request.json()) as { loginId: string }).loginId}`);
         return HttpResponse.json({ loginId: 'x' });
       }),
-      http.post('/api/admin/access/approve-waiting', () => {
-        calls.push('approve all');
-        return HttpResponse.json({ approved: 2 });
-      }),
       http.delete('/api/admin/access/:login', ({ params }) => {
         calls.push(`revoke ${String(params.login)}`);
         return HttpResponse.json({ ok: true });
@@ -85,12 +81,12 @@ describe('the access allow-list', () => {
     const waiting = await screen.findByTestId('access-waiting');
     expect(within(waiting).getByText(/asked/)).toBeInTheDocument();
     await user.click(within(waiting).getAllByRole('button', { name: 'Approve' })[0]);
-    await user.click(within(waiting).getByRole('button', { name: 'Approve all 2' }));
+    expect(within(waiting).queryByRole('button', { name: /approve all/i })).not.toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'UC Davis login ID to approve' }), 'jdoe');
     await user.click(screen.getByRole('button', { name: 'Give access' }));
     await user.click(within(screen.getByTestId('access-approved')).getByRole('button', { name: 'Remove access for aruiz' }));
 
-    await waitFor(() => expect(calls).toEqual(['grant newp', 'approve all', 'grant jdoe', 'revoke aruiz']));
+    await waitFor(() => expect(calls).toEqual(['grant newp', 'grant jdoe', 'revoke aruiz']));
   });
 
   it('approves an access request from the reports inbox', async () => {

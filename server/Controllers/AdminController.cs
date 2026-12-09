@@ -302,20 +302,6 @@ public class AdminController : ApiControllerBase
         }
     }
 
-    /// <summary>Approve everyone who has signed in without access — once, when the allow-list starts.</summary>
-    [HttpPost("access/approve-waiting")]
-    public async Task<IActionResult> ApproveWaiting([FromServices] AppAccess access, CancellationToken ct)
-    {
-        var (_, waiting) = await access.ListAsync(ct);
-        var by = await User.IdAsync(_db, ct);
-        foreach (var w in waiting)
-        {
-            await access.GrantAsync(w.LoginId, by, ct);
-        }
-
-        return Ok(new { approved = waiting.Count });
-    }
-
     [HttpDelete("access/{loginId}")]
     public async Task<IActionResult> RevokeAccess(string loginId, [FromServices] AppAccess access, CancellationToken ct)
     {

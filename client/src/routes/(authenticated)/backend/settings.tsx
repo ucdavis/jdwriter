@@ -20,7 +20,6 @@ import {
   useSetApiKey,
   aiCallsQueryOptions,
   useAccessList,
-  useApproveWaiting,
   useGrantAccess,
   useRevokeAccess,
 } from '@/queries/admin.ts';
@@ -401,11 +400,10 @@ function AccessPanel() {
   const { data } = useAccessList();
   const grant = useGrantAccess();
   const revoke = useRevokeAccess();
-  const approveAll = useApproveWaiting();
   const [loginId, setLoginId] = useState('');
   const approved = data?.approved ?? [];
   const waiting = data?.waiting ?? [];
-  const error = grant.error ?? revoke.error ?? approveAll.error;
+  const error = grant.error ?? revoke.error;
 
   return (
     <Card className="mb-5 p-5">
@@ -443,17 +441,9 @@ function AccessPanel() {
 
       {waiting.length > 0 ? (
         <div className="mt-5" data-testid="access-waiting">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold">Signed in without access ({waiting.length})</h2>
-            <button
-              className="btn btn-outline btn-sm"
-              disabled={approveAll.isPending}
-              onClick={() => approveAll.mutate()}
-              type="button"
-            >
-              {approveAll.isPending ? 'Approving…' : `Approve all ${waiting.length}`}
-            </button>
-          </div>
+          {/* No "approve all" (removed 2026-12-09): it approved people an admin had removed, and
+              anyone who signed in after the page loaded. Each person is approved by name. */}
+          <h2 className="text-base font-semibold">Signed in without access ({waiting.length})</h2>
           <ul className="mt-2 divide-y divide-base-300 rounded-lg border border-base-300">
             {waiting.map((w) => (
               <li className="flex items-center justify-between gap-3 px-3 py-2.5" key={w.loginId}>
