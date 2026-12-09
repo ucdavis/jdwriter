@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Server.Core.Data;
+using Server.Core.Domain;
+using Server.Core.Ingest;
 
 namespace Server.Core.Jd;
 
@@ -8,10 +10,14 @@ namespace Server.Core.Jd;
 /// The departments an author can pick from as they type (decided 2026-12-07), so the same
 /// department is written the same way every time ("Plant Pathology", never "Plant Path").
 ///
-/// The list learns (decided 2026-12-08): it is read fresh from the database on every request, so it
-/// holds every department any JD names — HRTMS exports, Classify submissions, imported and finished
-/// JDs — and every department an author typed on a JD they saved, draft or finished. Nothing to
-/// maintain: a new department appears for everyone once one JD carrying it is saved.
+/// The list learns (decided 2026-12-08): it is read from the database, so it holds every department
+/// any JD names — HRTMS exports, Classify submissions, imported and finished JDs — and every
+/// department an author typed on a JD they finished (Ready). Nothing to maintain: a new department
+/// appears for everyone once one finished JD carries it.
+///
+/// Drafts don't teach it (decided 2026-12-09): the list is shown to every author, and a draft is
+/// private and unchecked. A name that holds a personal detail (<see cref="Ingest.PersonalInfo"/>) is
+/// left out, and only the most used typed names are compared, because the comparison is quadratic.
 ///
 /// UCPath writes names in capitals and abbreviated ("ENTOMOLOGY/NEMATOLOGY"), and authors sometimes
 /// type all lower case; both are offered in readable case. Before a name is added it is compared
@@ -79,15 +85,22 @@ public static partial class Departments
             .ToListAsync(ct);
 
         var typed = await db.AuthoredJds
-            .Where(j => j.Department != "")
+            .Where(j => j.Department != "" && j.Status == AuthoredJdStatus.Ready)
             .GroupBy(j => j.Department)
             .Select(g => new { Name = g.Key, Count = g.Count() })
+            .OrderByDescending(g => g.Count)
+            .Take(MaxTyped)
             .ToListAsync(ct);
 
         return Merge(
-            corpus.Select(c => (c.Name, c.Count)),
-            typed.Select(t => (t.Name, t.Count)));
+            corpus.Where(c => !Personal(c.Name)).Select(c => (c.Name, c.Count)),
+            typed.Where(t => !Personal(t.Name)).Select(t => (t.Name, t.Count)));
     }
+
+    /// <summary>Typed names compared at most: about 25 ms of comparing, where hundreds are expected.</summary>
+    private const int MaxTyped = 500;
+
+    private static bool Personal(string name) => PersonalInfo.Remove(name).Removed > 0;
 
     /// <summary>
     /// One entry per department. A name that is the same department as one already listed

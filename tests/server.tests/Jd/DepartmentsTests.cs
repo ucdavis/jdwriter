@@ -108,13 +108,26 @@ public class DepartmentsTests
     }
 
     [Fact]
-    public async Task A_department_typed_on_a_saved_jd_is_learned_unless_the_list_already_has_it()
+    public async Task A_draft_or_a_name_with_a_personal_detail_does_not_teach_the_list()
+    {
+        // The list is shown to every author: a draft is private, and nothing personal is passed on.
+        using var db = TestDbContextFactory.CreateInMemory();
+        db.JobDescriptions.Add(new JobDescription { SourceFile = "a", UcJobCode = "009605", DepartmentName = "PLANT PATHOLOGY" });
+        db.AuthoredJds.Add(new AuthoredJd { ClassProfileId = 1, Title = "Lab Ast 1", Department = "Entomology", Status = AuthoredJdStatus.Draft });
+        db.AuthoredJds.Add(new AuthoredJd { ClassProfileId = 1, Title = "Lab Ast 1", Department = "Ask jdoe@example.edu", Status = AuthoredJdStatus.Ready });
+        await db.SaveChangesAsync();
+
+        (await Departments.ListAsync(db)).Should().Equal("Plant Pathology");
+    }
+
+    [Fact]
+    public async Task A_department_typed_on_a_finished_jd_is_learned_unless_the_list_already_has_it()
     {
         using var db = TestDbContextFactory.CreateInMemory();
         db.JobDescriptions.Add(new JobDescription { SourceFile = "a", UcJobCode = "009605", DepartmentName = "PLANT PATHOLOGY" });
         foreach (var typed in new[] { "Viticulture and Enology", "Viticulture and Enology", "plant pathology", "Dept. of Plant Patholgy", "Viticulture & Enology", "" })
         {
-            db.AuthoredJds.Add(new AuthoredJd { ClassProfileId = 1, Title = "Lab Ast 1", Department = typed });
+            db.AuthoredJds.Add(new AuthoredJd { ClassProfileId = 1, Title = "Lab Ast 1", Department = typed, Status = AuthoredJdStatus.Ready });
         }
 
         await db.SaveChangesAsync();
