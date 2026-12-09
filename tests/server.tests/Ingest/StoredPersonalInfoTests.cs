@@ -140,6 +140,133 @@ public class StoredPersonalInfoTests
     }
 
     [Fact]
+    public void A_word_original_keeps_no_personal_detail_anywhere_in_its_package()
+    {
+        // Every place a Word file can carry a name that the reader of its text never sees.
+        var docx = Docx((doc, main) =>
+        {
+            doc.PackageProperties.Creator = "Jane Doe";
+            doc.PackageProperties.Title = "Jane Doe review";
+            doc.PackageProperties.Subject = "For Jane Doe";
+            doc.PackageProperties.Description = "Drafted by Jane Doe";
+            doc.PackageProperties.Keywords = "jdoe";
+
+            var app = doc.AddExtendedFilePropertiesPart();
+            app.Properties = new DocumentFormat.OpenXml.ExtendedProperties.Properties(
+                new DocumentFormat.OpenXml.ExtendedProperties.Manager("Jane Doe"),
+                new DocumentFormat.OpenXml.ExtendedProperties.Company("UC Davis"));
+
+            var custom = doc.AddCustomFilePropertiesPart();
+            custom.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties(
+                new DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty(
+                    new DocumentFormat.OpenXml.VariantTypes.VTLPWSTR("Jane Doe"))
+                { FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}", PropertyId = 2, Name = "Owner" });
+
+            var xml = main.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+            using (var w = new StreamWriter(xml.GetStream(FileMode.Create)))
+            {
+                w.Write("<employee><name>Jane Doe</name></employee>");
+            }
+
+            var settings = main.AddNewPart<DocumentSettingsPart>();
+            var template = settings.AddExternalRelationship(
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/attachedTemplate",
+                new Uri("file:///C:/Users/jdoe/Templates/JD.dotx"));
+            settings.Settings = new Settings(new AttachedTemplate { Id = template.Id });
+
+            var footnotes = main.AddNewPart<FootnotesPart>();
+            footnotes.Footnotes = new Footnotes(new Footnote(
+                new Paragraph(new Run(new Text("Employee Name: Jane Doe")))) { Id = 1 });
+            var endnotes = main.AddNewPart<EndnotesPart>();
+            endnotes.Endnotes = new Endnotes(new Endnote(
+                new Paragraph(new Run(new Text("Contact psample@example.edu")))) { Id = 1 });
+
+            var signature = new OpenXmlUnknownElement("o", "signatureline", "urn:schemas-microsoft-com:office:office");
+            signature.SetAttribute(new OpenXmlAttribute("o", "suggestedsigner", "urn:schemas-microsoft-com:office:office", "Jane Doe"));
+            signature.SetAttribute(new OpenXmlAttribute("o", "suggestedsigneremail", "urn:schemas-microsoft-com:office:office", "jdoe@example.edu"));
+
+            return new Body(
+                new Paragraph(new Run(new Text("Supports plant research."))),
+                new Paragraph(new DeletedRun(new Run(new DeletedText("Incumbent: Jane Doe"))) { Author = "Pat Sample", Id = "2" }),
+                new Paragraph(new SimpleField(new Run(new Text("Email the lab"))) { Instruction = "HYPERLINK \"mailto:psample@example.edu\"" }),
+                new Paragraph(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new DeletedRun(new Run(new DeletedFieldCode("HYPERLINK \"mailto:jdoe@example.edu\""))) { Author = "Pat Sample", Id = "3" }),
+                new SdtBlock(
+                    new SdtProperties(new DataBinding { XPath = "/employee/name", StoreItemId = "{00000000-0000-0000-0000-000000000001}" }),
+                    new SdtContentBlock(new Paragraph(new Run(new Text("Employee Name: Jane Doe"))))),
+                new Paragraph(new Run(new Drawing(new DocumentFormat.OpenXml.Drawing.Wordprocessing.Inline(
+                    new DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties
+                    {
+                        Id = 1, Name = "Picture 1", Description = "Photo of Jane Doe, jdoe@example.edu",
+                    })))),
+                new Paragraph(new Run(signature)));
+        });
+
+        var (cleaned, _) = WordPersonalInfo.Remove(docx);
+
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(cleaned));
+        foreach (var entry in zip.Entries)
+        {
+            using var reader = new StreamReader(entry.Open());
+            var content = reader.ReadToEnd();
+            content.Should().NotContain("Jane Doe", entry.FullName)
+                .And.NotContain("jdoe", entry.FullName)
+                .And.NotContain("Pat Sample", entry.FullName)
+                .And.NotContain("psample", entry.FullName);
+        }
+
+        using var doc = WordprocessingDocument.Open(new MemoryStream(cleaned), false);
+        doc.MainDocumentPart!.Document.Body!.InnerText.Should().Contain("Supports plant research.").And.Contain("Email the lab");
+        doc.MainDocumentPart.CustomXmlParts.Should().BeEmpty();
+        doc.CustomFilePropertiesPart.Should().BeNull();
+    }
+
+    [Fact]
+    public void A_word_document_too_large_to_open_safely_is_refused()
+    {
+        // A few hundred kilobytes on the wire, tens of megabytes of XML once inflated.
+        var docx = Docx((_, main) =>
+        {
+            var header = main.AddNewPart<HeaderPart>();
+            header.Header = new Header(new Paragraph(new Run(new Text(new string('a', 26_000_000)))));
+            return new Body(new Paragraph(new Run(new Text("Waters and feeds plants daily."))));
+        });
+        docx.Length.Should().BeLessThan(1_000_000);
+
+        var open = () => WordPersonalInfo.Remove(docx);
+
+        open.Should().Throw<ExtractionException>();
+    }
+
+    [Fact]
+    public async Task An_original_that_cannot_be_checked_is_not_kept()
+    {
+        using var db = TestDbContextFactory.CreateInMemory();
+        db.CorpusUploads.Add(Upload("jd.docx", CorpusUploadSource.Document, Encoding.UTF8.GetBytes("Employee Name: Jane Doe")));
+
+        var save = () => db.SaveChangesAsync();
+
+        await save.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
+    public async Task A_failed_upload_that_cannot_be_checked_keeps_its_reason_but_not_its_bytes()
+    {
+        using var db = TestDbContextFactory.CreateInMemory();
+        var upload = Upload("jd.docx", CorpusUploadSource.Document, Encoding.UTF8.GetBytes("Employee Name: Jane Doe"));
+        upload.Status = CorpusUploadStatus.Failed;
+        upload.Error = "Not a Word document.";
+        db.CorpusUploads.Add(upload);
+
+        await db.SaveChangesAsync();
+
+        var stored = await db.CorpusUploads.SingleAsync();
+        stored.Content.Should().BeEmpty();
+        stored.SizeBytes.Should().Be(0);
+        stored.Error.Should().Be("Not a Word document.");
+    }
+
+    [Fact]
     public void A_word_document_with_nothing_personal_comes_back_unchanged()
     {
         var docx = Docx((_, _) => new Body(new Paragraph(new Run(new Text("Waters and feeds plants daily.")))));

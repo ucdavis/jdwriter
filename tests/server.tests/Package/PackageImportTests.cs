@@ -63,6 +63,22 @@ public class PackageImportTests
         Responsibilities = [new JdResponsibility { FunctionName = "PLANT CARE", Pct = 100, Duties = [new JdDuty { Text = duty }] }],
     };
 
+    /// <summary>A real Word file: a kept original that can't be opened is refused on save.</summary>
+    private static byte[] MinimalDocx()
+    {
+        using var ms = new MemoryStream();
+        using (var doc = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Create(ms, DocumentFormat.OpenXml.WordprocessingDocumentType.Document))
+        {
+            var main = doc.AddMainDocumentPart();
+            main.Document = new DocumentFormat.OpenXml.Wordprocessing.Document(new DocumentFormat.OpenXml.Wordprocessing.Body(
+                new DocumentFormat.OpenXml.Wordprocessing.Paragraph(new DocumentFormat.OpenXml.Wordprocessing.Run(
+                    new DocumentFormat.OpenXml.Wordprocessing.Text("Waters and feeds plants daily.")))));
+            main.Document.Save();
+        }
+
+        return ms.ToArray();
+    }
+
     private static async Task SeedAsync(AppDbContext db)
     {
         db.TitleCodes.AddRange(Tc("009605", "LAB AST 1"), Tc("004724", "FARM LABORER"));
@@ -70,7 +86,7 @@ public class PackageImportTests
         db.JobStandards.Add(new JobStandard { LongTitle = "Laboratory Assistant 1", Code = "009605", Items = [new JobStandardItem { Kind = StandardItemKind.KeyResponsibility, Text = "Duty." }] });
         db.StandardMatchDecisions.Add(new StandardMatchDecision { StandardTitle = "Laboratory Assistant 1", UcJobCode = "009605", IsMatch = true, DecidedAt = Then });
         db.ComplianceRules.Add(new ComplianceRule { Key = "or-equivalent", Pattern = "degree", Replacement = "degree or equivalent", Reason = "House rule." });
-        db.CorpusUploads.Add(new CorpusUpload { FileName = "a.docx", Sha256 = new string('a', 64), Content = [1, 2, 3], Status = CorpusUploadStatus.Filed, Source = CorpusUploadSource.Document });
+        db.CorpusUploads.Add(new CorpusUpload { FileName = "a.docx", Sha256 = new string('a', 64), Content = MinimalDocx(), Status = CorpusUploadStatus.Filed, Source = CorpusUploadSource.Document });
         db.JobDescriptions.Add(Jd("import/aaaaaaaaaaaaaaaa", "40000001", Then));
         db.ClassProfiles.Add(Class("009605-lab-ast-1", "009605", "Lab Ast 1", "Supports research.", Then));
         db.JdFitReviews.Add(new JdFitReview { SourceFile = "import/aaaaaaaaaaaaaaaa", UcJobCode = "009605", ReviewedByName = "An Admin", Note = "Belongs.", ReviewedAt = Then });

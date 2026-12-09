@@ -45,8 +45,22 @@ public static class StoredPersonalInfo
             }
             else if (entry.State == EntityState.Added || entry.Property(nameof(CorpusUpload.Content)).IsModified)
             {
+                // Fails closed: an original that can't be read to be checked is not kept. A failed
+                // upload keeps its record and reason without its bytes (nothing reads them again); any
+                // other has already been read on its way in, so it is a crafted or damaged file.
                 var cleaned = CleanOriginal(upload.FileName, upload.Source, upload.Content);
-                if (cleaned != null && !ReferenceEquals(cleaned.Bytes, upload.Content))
+                if (cleaned == null)
+                {
+                    if (upload.Status != CorpusUploadStatus.Failed)
+                    {
+                        throw new InvalidOperationException(
+                            "A kept original couldn't be checked for personal details, so it was not saved.");
+                    }
+
+                    upload.Content = [];
+                    upload.SizeBytes = 0;
+                }
+                else if (!ReferenceEquals(cleaned.Bytes, upload.Content))
                 {
                     upload.Content = cleaned.Bytes;
                     upload.SizeBytes = cleaned.Bytes.Length;
@@ -94,7 +108,7 @@ public static class StoredPersonalInfo
     /// An original as it may be kept: a Word document cleaned in place; a PDF replaced by the text
     /// read from it, cleaned (a PDF can't be edited, and names its author in its metadata); an
     /// HTML export or text cleaned as text. The same array comes back when nothing changed, and
-    /// null when it can't be read to be checked (it is then left as it is).
+    /// null when it can't be read to be checked (a save then refuses it; the admin plan skips it).
     /// </summary>
     public static CleanedOriginal? CleanOriginal(string fileName, CorpusUploadSource source, byte[] content)
     {
@@ -105,8 +119,15 @@ public static class StoredPersonalInfo
 
         if (source == CorpusUploadSource.Document && fileName.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
         {
-            var (bytes, removed) = WordPersonalInfo.Remove(content);
-            return new CleanedOriginal(bytes, OriginalKind.Word, removed);
+            try
+            {
+                var (bytes, removed) = WordPersonalInfo.Remove(content);
+                return new CleanedOriginal(bytes, OriginalKind.Word, removed);
+            }
+            catch (ExtractionException)
+            {
+                return null;
+            }
         }
 
         if (IsPdf(content))
