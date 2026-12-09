@@ -237,7 +237,7 @@ public class OpenAiStructuredLlmTests
 
         var recent = calls.Recent();
         recent.Select(c => (c.Label, c.Outcome)).Should().Equal(("classify.distill", "failed: HTTP 500"), ("classify.rank", "ok"));
-        recent[1].Should().BeEquivalentTo(new { InputTokens = 1200L, OutputTokens = 900L, ReasoningTokens = 700L, Effort = "medium", Provider = "OpenAiCompatible" });
+        recent[1].Should().BeEquivalentTo(new { InputTokens = 1200L, OutputTokens = 900L, ReasoningTokens = 700L, Effort = "medium", Provider = "OpenAiCompatible", Model = "gpt-6-luna" });
         System.Text.Json.JsonSerializer.Serialize(recent).Should().NotContain("secret");
     }
 

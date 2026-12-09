@@ -713,6 +713,26 @@ export const handlers = [
 
   http.get('/api/admin/settings/ai-calls', () => HttpResponse.json({ calls: [] })),
 
+  // AI usage: nobody has used the AI yet; the configured model is listed at the default price.
+  http.get('/api/admin/ai-usage', ({ request }) =>
+    HttpResponse.json({
+      days: Number(new URL(request.url).searchParams.get('days') ?? 30),
+      models: [
+        {
+          calls: 0,
+          cost: 0,
+          inputTokens: 0,
+          model: 'gpt-6-luna',
+          outputTokens: 0,
+          price: { inputPerMillion: 2, isDefault: true, outputPerMillion: 2 },
+          provider: 'AzureOpenAi',
+        },
+      ],
+      totals: { calls: 0, cost: 0, inputTokens: 0, outputTokens: 0 },
+      users: [],
+    })
+  ),
+
   http.get('/api/admin/settings/api-key', () =>
     HttpResponse.json<ApiKeyStatus>({
       ...mockKeyStatus,

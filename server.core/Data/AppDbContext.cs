@@ -72,6 +72,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     public DbSet<AppSecretAudit> AppSecretAudits => Set<AppSecretAudit>();
     public DbSet<CorpusUpload> CorpusUploads => Set<CorpusUpload>();
     public DbSet<StandardsWorkbook> StandardsWorkbooks => Set<StandardsWorkbook>();
+    public DbSet<AiUsage> AiUsages => Set<AiUsage>();
 
     // Index-bearing string columns need an explicit length: SQL Server caps a key at 900 bytes,
     // and nvarchar(max) cannot be indexed at all. Free text is deliberately left unbounded.
@@ -458,6 +459,18 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             e.HasIndex(x => new { x.Status, x.UcJobCode });
             e.HasOne(x => x.UploadedBy).WithMany()
                 .HasForeignKey(x => x.UploadedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<AiUsage>(e =>
+        {
+            e.Property(x => x.Label).HasMaxLength(100);
+            e.Property(x => x.Provider).HasMaxLength(40);
+            e.Property(x => x.Model).HasMaxLength(120);
+            e.HasIndex(x => x.At);
+            e.HasIndex(x => new { x.UserId, x.At });
+            // Usage outlives the user it names, like the key audit.
+            e.HasOne(x => x.User).WithMany()
+                .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<AppSecretAudit>(e =>

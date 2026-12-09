@@ -16,6 +16,7 @@ import { Route as authenticatedClassifyRouteImport } from './routes/(authenticat
 import { Route as authenticatedRequestAccessRouteImport } from './routes/(authenticated)/request-access'
 import { Route as authenticatedVrfRouteImport } from './routes/(authenticated)/vrf'
 import { Route as authenticatedBackendIndexRouteImport } from './routes/(authenticated)/backend/index'
+import { Route as authenticatedBackendAiUsageRouteImport } from './routes/(authenticated)/backend/ai-usage'
 import { Route as authenticatedBackendAnalyticsRouteImport } from './routes/(authenticated)/backend/analytics'
 import { Route as authenticatedBackendCodesRouteImport } from './routes/(authenticated)/backend/codes'
 import { Route as authenticatedBackendCorpusRouteImport } from './routes/(authenticated)/backend/corpus'
@@ -70,6 +71,12 @@ const authenticatedBackendIndexRoute =
   authenticatedBackendIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => authenticatedBackendRouteRoute,
+  } as any)
+const authenticatedBackendAiUsageRoute =
+  authenticatedBackendAiUsageRouteImport.update({
+    id: '/ai-usage',
+    path: '/ai-usage',
     getParentRoute: () => authenticatedBackendRouteRoute,
   } as any)
 const authenticatedBackendAnalyticsRoute =
@@ -183,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/request-access': typeof authenticatedRequestAccessRoute
   '/vrf': typeof authenticatedVrfRoute
   '/': typeof authenticatedIndexRoute
+  '/backend/ai-usage': typeof authenticatedBackendAiUsageRoute
   '/backend/analytics': typeof authenticatedBackendAnalyticsRoute
   '/backend/codes': typeof authenticatedBackendCodesRoute
   '/backend/corpus': typeof authenticatedBackendCorpusRoute
@@ -208,6 +216,7 @@ export interface FileRoutesByTo {
   '/request-access': typeof authenticatedRequestAccessRoute
   '/vrf': typeof authenticatedVrfRoute
   '/': typeof authenticatedIndexRoute
+  '/backend/ai-usage': typeof authenticatedBackendAiUsageRoute
   '/backend/analytics': typeof authenticatedBackendAnalyticsRoute
   '/backend/codes': typeof authenticatedBackendCodesRoute
   '/backend/corpus': typeof authenticatedBackendCorpusRoute
@@ -236,6 +245,7 @@ export interface FileRoutesById {
   '/(authenticated)/request-access': typeof authenticatedRequestAccessRoute
   '/(authenticated)/vrf': typeof authenticatedVrfRoute
   '/(authenticated)/': typeof authenticatedIndexRoute
+  '/(authenticated)/backend/ai-usage': typeof authenticatedBackendAiUsageRoute
   '/(authenticated)/backend/analytics': typeof authenticatedBackendAnalyticsRoute
   '/(authenticated)/backend/codes': typeof authenticatedBackendCodesRoute
   '/(authenticated)/backend/corpus': typeof authenticatedBackendCorpusRoute
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/request-access'
     | '/vrf'
     | '/'
+    | '/backend/ai-usage'
     | '/backend/analytics'
     | '/backend/codes'
     | '/backend/corpus'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/request-access'
     | '/vrf'
     | '/'
+    | '/backend/ai-usage'
     | '/backend/analytics'
     | '/backend/codes'
     | '/backend/corpus'
@@ -316,6 +328,7 @@ export interface FileRouteTypes {
     | '/(authenticated)/request-access'
     | '/(authenticated)/vrf'
     | '/(authenticated)/'
+    | '/(authenticated)/backend/ai-usage'
     | '/(authenticated)/backend/analytics'
     | '/(authenticated)/backend/codes'
     | '/(authenticated)/backend/corpus'
@@ -390,6 +403,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/backend/'
       preLoaderRoute: typeof authenticatedBackendIndexRouteImport
+      parentRoute: typeof authenticatedBackendRouteRoute
+    }
+    '/(authenticated)/backend/ai-usage': {
+      id: '/(authenticated)/backend/ai-usage'
+      path: '/ai-usage'
+      fullPath: '/backend/ai-usage'
+      preLoaderRoute: typeof authenticatedBackendAiUsageRouteImport
       parentRoute: typeof authenticatedBackendRouteRoute
     }
     '/(authenticated)/backend/analytics': {
@@ -522,6 +542,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface authenticatedBackendRouteRouteChildren {
+  authenticatedBackendAiUsageRoute: typeof authenticatedBackendAiUsageRoute
   authenticatedBackendAnalyticsRoute: typeof authenticatedBackendAnalyticsRoute
   authenticatedBackendCodesRoute: typeof authenticatedBackendCodesRoute
   authenticatedBackendCorpusRoute: typeof authenticatedBackendCorpusRoute
@@ -541,6 +562,7 @@ interface authenticatedBackendRouteRouteChildren {
 
 const authenticatedBackendRouteRouteChildren: authenticatedBackendRouteRouteChildren =
   {
+    authenticatedBackendAiUsageRoute: authenticatedBackendAiUsageRoute,
     authenticatedBackendAnalyticsRoute: authenticatedBackendAnalyticsRoute,
     authenticatedBackendCodesRoute: authenticatedBackendCodesRoute,
     authenticatedBackendCorpusRoute: authenticatedBackendCorpusRoute,

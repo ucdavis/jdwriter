@@ -11,6 +11,7 @@ const tabs = [
   { exact: false, label: 'Descriptions', to: '/backend/descriptions' },
   { exact: false, label: 'Reclassification', to: '/backend/fit' },
   { exact: false, label: 'Analytics', to: '/backend/analytics' },
+  { exact: false, label: 'AI usage', to: '/backend/ai-usage' },
   { exact: false, label: 'Reports', to: '/backend/reports' },
   { exact: false, label: 'Settings', to: '/backend/settings' },
 ] as const;

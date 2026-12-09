@@ -96,6 +96,9 @@ public sealed class StructuredLlm : IStructuredLlm
 
     private readonly AiCallLog? _calls;
 
+    /// <summary>Into the admin's call log, and the usage record when tokens were used.</summary>
+    private Task Record(AiCall call) => _calls?.RecordAsync(call) ?? Task.CompletedTask;
+
     public StructuredLlm(ILogger<StructuredLlm> logger, IApiKeySource keys, LlmOptions? options = null, AiCallLog? calls = null)
     {
         _calls = calls;
@@ -163,9 +166,9 @@ public sealed class StructuredLlm : IStructuredLlm
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var response = await Client().Messages.Create(parameters, cancellationToken: ct);
 
-        _calls?.Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds,
+        await Record(new AiCall(DateTimeOffset.UtcNow, label, clock.ElapsedMilliseconds,
             response.Usage.InputTokens, response.Usage.OutputTokens, null,
-            request.Effort.ToString().ToLowerInvariant(), "Anthropic", "ok"));
+            request.Effort.ToString().ToLowerInvariant(), "Anthropic", "ok", _model));
 
         // The same per-call line as the OpenAI path, so the two can be compared.
         _logger.LogInformation("[ai] {Label} {Ms}ms in={In} out={Out} effort={Effort} provider=Anthropic",

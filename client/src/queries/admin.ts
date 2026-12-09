@@ -5,6 +5,8 @@ import type {
   AccessEntry,
   AnnualRange,
   AiCall,
+  AiUsageSummary,
+  AiUsageUserDetail,
   AnalyticsReport,
   ClassStandard,
   CtListingPlan,
@@ -478,6 +480,31 @@ export const aiCallsQueryOptions = () => ({
   queryFn: () => fetchJson<{ calls: AiCall[] }>('/api/admin/settings/ai-calls'),
   queryKey: ['admin', 'ai-calls'] as const,
 });
+
+/** AI use per person and model over the last `days` (1, 7 or 30), with estimated cost. */
+export const aiUsageQueryOptions = (days: number) => ({
+  queryFn: () => fetchJson<AiUsageSummary>(`/api/admin/ai-usage?days=${days}`),
+  queryKey: ['admin', 'ai-usage', days] as const,
+});
+
+/** One person's AI use by day and by step; `userId` null is the calls made with nobody signed in. */
+export const aiUsageUserQueryOptions = (userId: number | null, days: number) => ({
+  queryFn: () =>
+    fetchJson<AiUsageUserDetail>(
+      `/api/admin/ai-usage/user?days=${days}${userId === null ? '' : `&userId=${userId}`}`
+    ),
+  queryKey: ['admin', 'ai-usage', 'user', userId, days] as const,
+});
+
+/** Set a model's price per million tokens, or with nulls go back to the $2 default. Reprices every estimate. */
+export const useSetAiPrice = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { inputPerMillion: number | null; model: string; outputPerMillion: number | null }) =>
+      fetchJson<void>('/api/admin/ai-usage/price', { body: JSON.stringify(body), method: 'PUT' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'ai-usage'] }),
+  });
+};
 
 export type SalaryScaleStatus = { grades: AnnualRange[]; importedAt: string | null };
 
