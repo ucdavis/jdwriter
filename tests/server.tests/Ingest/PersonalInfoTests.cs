@@ -94,6 +94,21 @@ public class PersonalInfoTests
     }
 
     [Fact]
+    public void A_long_run_of_tabs_takes_linear_time()
+    {
+        // On the backtracking engine this took about 20 s (quadratic: the extractor's 400,000-character
+        // cap would take about half an hour); linear, it takes milliseconds. The bound is loose on
+        // purpose: the gap it separates is three orders of magnitude.
+        var input = new string('\t', 40_000) + "Employee Name: Jane Doe";
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = PersonalInfo.Remove(input);
+
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+        result.Text.Should().EndWith("Employee Name: [removed]");
+    }
+
+    [Fact]
     public void An_hrtms_export_keeps_its_position_numbers()
     {
         const string html = "<tr><td>UCPath Position Number</td><td>40912345</td></tr>"

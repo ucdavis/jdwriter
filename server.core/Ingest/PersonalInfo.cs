@@ -48,15 +48,22 @@ public static partial class PersonalInfo
         @"(?:direct\s+|immediate\s+)?supervisor|manager|hiring\s+manager|reports\s+to|supervisor\s*/\s*manager"
         + @"|department\s+head|principal\s+investigator|pi";
 
+    // PersonField and RoleField run on the NonBacktracking engine: every tab in a run is a possible
+    // start, and from each one the backtracking engine scanned the rest of the run for a label, so a
+    // long run of tabs (a blank table, or a crafted upload) took quadratic time — 40,000 tabs, 18 s;
+    // 400,000 (the extractor's cap), about half an hour. NonBacktracking is linear and finds the same
+    // matches; it was checked against the old engine on the corpus and 300,000 generated inputs.
+    // These two patterns must therefore stay free of lookarounds, backreferences and atomic groups.
+
     /// <summary>"Label: value" at the start of a line or cell. Separators: colon, tab, " | " (spreadsheets).</summary>
     [GeneratedRegex(
         @"(?<lead>^|\t|\|\s)(?<label>[ \t]*(?:" + PersonLabels + @")[ \t]*)(?<sep>:[ \t]*|\t+|[ \t]+\|[ \t]+)(?<value>[^\t\n|]*)",
-        RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+        RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.NonBacktracking)]
     private static partial Regex PersonField();
 
     [GeneratedRegex(
         @"(?<lead>^|\t|\|\s)(?<label>[ \t]*(?:" + RoleLabels + @")[ \t]*)(?<sep>:[ \t]*|\t+|[ \t]+\|[ \t]+)(?<value>[^\t\n|]*)",
-        RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+        RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.NonBacktracking)]
     private static partial Regex RoleField();
 
     /// <summary>A person label alone on its line, its value on the next ("Employee Name" in one table cell, the name in the next).</summary>
