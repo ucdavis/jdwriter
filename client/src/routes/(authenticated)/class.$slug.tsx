@@ -1,4 +1,4 @@
-import { Badge, Card, Eyebrow, PageHeader } from '@/shared/ui/primitives.tsx';
+import { Card, Eyebrow, PageHeader } from '@/shared/ui/primitives.tsx';
 import { usePageTitle } from '@/shared/ui/usePageTitle.ts';
 import { StandardDetail } from '@/features/build/StandardDetail.tsx';
 import { SiteNote } from '@/shared/ui/SiteNote.tsx';
@@ -103,12 +103,7 @@ function ClassPage() {
             workExperience: envelope.workExperience,
           }}
           key={draft ? `draft-${draft.id}` : 'fresh'}
-          overview={
-            <>
-              <ArchivePicker slug={profile.slug} />
-              <EnvelopeOverview isAdmin={isAdmin} profile={profile} source={source} />
-            </>
-          }
+          overview={<EnvelopeOverview isAdmin={isAdmin} profile={profile} source={source} />}
           role={{ cannotSupervise: profile.cannotSupervise ?? null, supervisory: profile.isSupervisory ?? false }}
           slug={profile.slug}
           title={profile.title}
@@ -179,7 +174,7 @@ const EnvelopeOverview = ({
             Show what&apos;s outside this envelope
           </label>
         ) : null}
-        <Badge tone={source.tone}>{source.label}</Badge>
+        <ArchivePicker label={source.label} slug={profile.slug} tone={source.tone} />
       </div>
 
       {showStandard && profile.standard ? (

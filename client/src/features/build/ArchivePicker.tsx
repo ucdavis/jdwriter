@@ -1,4 +1,4 @@
-import { Badge, SlowNote } from '@/shared/ui/primitives.tsx';
+import { Badge, SlowNote, type Tone } from '@/shared/ui/primitives.tsx';
 import type { ArchivedJd } from '@/lib/contracts.ts';
 import { messageOf } from '@/features/browse/NlIntake.tsx';
 import { useArchive, useStartFromArchive } from '@/queries/classes.ts';
@@ -14,27 +14,33 @@ const originLabel: Record<ArchivedJd['origin'], string> = {
 };
 
 /**
- * "Start from an archived job description": a line at the top of the build that opens the class's
- * own JDs, to search, preview and work from. Working from one is the goodness-of-fit rewrite that
- * keeps a unit's specifics — its duties placed under the class's functions, its summary kept — saved
- * as a draft that opens here, to be checked like any other build.
+ * The envelope's "Built from N job descriptions" badge, which opens the class's own JDs to search,
+ * preview and work from (asked 2026-12-10: the badge replaces a separate "start from an archived
+ * job description" line). Working from one is the goodness-of-fit rewrite that keeps a unit's
+ * specifics — its duties placed under the class's functions, its summary kept — saved as a draft
+ * that opens here, to be checked like any other build. A class with no archived JDs shows the badge
+ * as plain text.
  */
-export const ArchivePicker = ({ slug }: { slug: string }) => {
+export const ArchivePicker = ({ label, slug, tone }: { label: string; slug: string; tone: Tone }) => {
   const archive = useArchive(slug);
   const [open, setOpen] = useState(false);
   const jds = archive.data?.jds ?? [];
 
   if (jds.length === 0) {
-    return null;
+    return <Badge tone={tone}>{label}</Badge>;
   }
 
   return (
     <>
-      <p className="text-base">
-        <button className="text-primary hover:underline" onClick={() => setOpen(true)} type="button">
-          Or start from an archived job description ({jds.length})
-        </button>
-      </p>
+      <button
+        className="cursor-pointer rounded-full hover:underline hover:opacity-85"
+        onClick={() => setOpen(true)}
+        title="See them, and work from one"
+        type="button"
+      >
+        <Badge tone={tone}>{label}</Badge>
+        <span className="sr-only">: see them, and work from one</span>
+      </button>
       {open ? <ArchiveDialog jds={jds} onClose={() => setOpen(false)} slug={slug} /> : null}
     </>
   );
