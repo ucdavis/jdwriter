@@ -4,6 +4,7 @@ import type {
   ArchiveResponse,
   ClassListResponse,
   ClassProfileResponse,
+  DepartmentTemplatesResponse,
   ClassSummaryResponse,
   CoverageReport,
   FitRewriteResponse,
@@ -29,13 +30,20 @@ export const classSummaryQueryOptions = () => ({
 
 export const useClassSummary = () => useQuery(classSummaryQueryOptions());
 
-export const classProfileQueryOptions = (slug: string) => ({
-  queryFn: () => fetchJson<ClassProfileResponse>(`/api/classes/${slug}`),
-  queryKey: ['classes', slug] as const,
+/** One class; with `dept`, a department template's envelope stands in for the class's. */
+export const classProfileQueryOptions = (slug: string, dept?: number | null) => ({
+  queryFn: () => fetchJson<ClassProfileResponse>(dept ? `/api/classes/${slug}?dept=${dept}` : `/api/classes/${slug}`),
+  queryKey: ['classes', slug, { dept: dept ?? null }] as const,
 });
 
-export const useClassProfile = (slug: string) =>
-  useQuery(classProfileQueryOptions(slug));
+export const useClassProfile = (slug: string, dept?: number | null) =>
+  useQuery(classProfileQueryOptions(slug, dept));
+
+/** Every department template, for the "Department JDs" section. */
+export const departmentTemplatesQueryOptions = () => ({
+  queryFn: () => fetchJson<DepartmentTemplatesResponse>('/api/departments'),
+  queryKey: ['department-templates'] as const,
+});
 
 export const coverageQueryOptions = (slug: string) => ({
   queryFn: () => fetchJson<CoverageReport | null>(`/api/classes/${slug}/coverage`),

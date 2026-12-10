@@ -2,6 +2,7 @@ import { fetchJson } from '../lib/api.ts';
 import { uploadBody } from '../lib/uploads.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  DepartmentGroupsResponse,
   AccessEntry,
   AnnualRange,
   AiCall,
@@ -560,3 +561,41 @@ export const useRevokeAccess = () => {
   });
 };
 
+
+// ---------------------------------------------------------------- department templates
+
+export const departmentGroupsQueryOptions = () => ({
+  queryFn: () => fetchJson<DepartmentGroupsResponse>('/api/admin/department-templates'),
+  queryKey: ['admin', 'department-templates'] as const,
+});
+
+/** Build a department's template, or rebuild it from its JDs as they are now. Several model calls. */
+export const useBuildDepartmentTemplate = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (group: { businessUnit: string; classProfileId: number; department: string }) =>
+      fetchJson<{ id: number; jdCount: number; label: string }>('/api/admin/department-templates', {
+        body: JSON.stringify(group),
+        method: 'POST',
+      }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'department-templates'] }),
+        queryClient.invalidateQueries({ queryKey: ['department-templates'] }),
+        queryClient.invalidateQueries({ queryKey: ['classes'] }),
+      ]),
+  });
+};
+
+export const useRemoveDepartmentTemplate = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => fetchJson<{ ok: true }>(`/api/admin/department-templates/${id}`, { method: 'DELETE' }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'department-templates'] }),
+        queryClient.invalidateQueries({ queryKey: ['department-templates'] }),
+        queryClient.invalidateQueries({ queryKey: ['classes'] }),
+      ]),
+  });
+};

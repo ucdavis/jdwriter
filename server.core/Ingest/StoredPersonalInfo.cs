@@ -16,7 +16,7 @@ namespace Server.Core.Ingest;
 /// What is cleaned:
 ///   - corpus records: working title, summary, function names, duties and qualifications;
 ///   - every text line built from them: class profiles, consolidated functions and qualifications,
-///     dropped items and envelopes;
+///     dropped items and envelopes, department templates included;
 ///   - the originals kept as bytes (<see cref="CorpusUpload.Content"/>).
 ///
 /// What is not: JDs being written in the app (an author's own words, which they see and edit),
@@ -83,7 +83,18 @@ public static class StoredPersonalInfo
         var jd = entity as JobDescription;
         var responsibility = entity as JdResponsibility;
         var item = entity as ITextItem;
-        if (jd != null)
+        var template = entity as DepartmentTemplate;
+        if (template != null)
+        {
+            template.Department = Strip(template.Department);
+            if (template.EnvelopeJson.Length > 0)
+            {
+                var cleaned = JsonPersonalInfo.Remove(template.EnvelopeJson);
+                template.EnvelopeJson = cleaned.Json;
+                removed += cleaned.Removed;
+            }
+        }
+        else if (jd != null)
         {
             jd.WorkingTitle = Strip(jd.WorkingTitle);
             jd.JobSummary = Strip(jd.JobSummary);

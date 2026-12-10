@@ -138,7 +138,8 @@ public static partial class Departments
     /// </summary>
     public static bool Same(string a, string b) => Same(Words(Readable(a)), Words(Readable(b)));
 
-    private static bool Same(List<string> a, List<string> b)
+    /// <summary><see cref="Same(string, string)"/> on names already split into <see cref="Words"/>.</summary>
+    public static bool Same(List<string> a, List<string> b)
     {
         if (a.Count == 0 || b.Count == 0)
         {

@@ -154,6 +154,13 @@ describe('drafts', () => {
     );
   });
 
+  it('reopens a draft written from a department template on that template', async () => {
+    testServer.use(http.get('/api/jds/:id', () => HttpResponse.json(draftJd(null, { departmentTemplateId: 5 }))));
+    renderRoute({ initialPath: '/class/009605-lab-ast-1?draft=12' });
+
+    expect(await screen.findByText('Department template · Med: Int Med Cardiology')).toBeInTheDocument();
+  });
+
   it('marks a never-assembled draft and offers Continue editing', async () => {
     testServer.use(
       http.get('/api/jds/:id', () =>

@@ -10,6 +10,7 @@ const tabs = [
   { exact: false, label: 'Standards', to: '/backend/standards' },
   { exact: false, label: 'Descriptions', to: '/backend/descriptions' },
   { exact: false, label: 'Reclassification', to: '/backend/fit' },
+  { exact: false, label: 'Departments', to: '/backend/departments' },
   { exact: false, label: 'Analytics', to: '/backend/analytics' },
   { exact: false, label: 'AI usage', to: '/backend/ai-usage' },
   { exact: false, label: 'Reports', to: '/backend/reports' },

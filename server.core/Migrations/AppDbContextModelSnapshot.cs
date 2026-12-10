@@ -311,6 +311,9 @@ namespace server.core.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<int?>("DepartmentTemplateId")
+                        .HasColumnType("int");
+
                     b.Property<string>("DraftState")
                         .HasColumnType("nvarchar(max)");
 
@@ -387,6 +390,8 @@ namespace server.core.Migrations
                     b.HasIndex("ClassProfileId");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("DepartmentTemplateId");
 
                     b.HasIndex("ShareKey")
                         .IsUnique()
@@ -984,6 +989,53 @@ namespace server.core.Migrations
                         .IsUnique();
 
                     b.ToTable("CtTitles");
+                });
+
+            modelBuilder.Entity("Server.Core.Domain.DepartmentTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BusinessUnit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("ClassProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("EnvelopeJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EnvelopeSource")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("JdCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassProfileId", "BusinessUnit", "Department")
+                        .IsUnique();
+
+                    b.ToTable("DepartmentTemplates");
                 });
 
             modelBuilder.Entity("Server.Core.Domain.EnvelopeDuty", b =>
@@ -2131,9 +2183,16 @@ namespace server.core.Migrations
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Server.Core.Domain.DepartmentTemplate", "DepartmentTemplate")
+                        .WithMany()
+                        .HasForeignKey("DepartmentTemplateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("ClassProfile");
 
                     b.Navigation("CreatedBy");
+
+                    b.Navigation("DepartmentTemplate");
                 });
 
             modelBuilder.Entity("Server.Core.Domain.AuthoredJdDuty", b =>
@@ -2260,6 +2319,17 @@ namespace server.core.Migrations
                     b.HasOne("Server.Core.Domain.ClassProfile", "ClassProfile")
                         .WithOne("Coverage")
                         .HasForeignKey("Server.Core.Domain.CoverageReport", "ClassProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClassProfile");
+                });
+
+            modelBuilder.Entity("Server.Core.Domain.DepartmentTemplate", b =>
+                {
+                    b.HasOne("Server.Core.Domain.ClassProfile", "ClassProfile")
+                        .WithMany()
+                        .HasForeignKey("ClassProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

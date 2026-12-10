@@ -13,6 +13,7 @@ import { Route as authenticatedRouteRouteImport } from './routes/(authenticated)
 import { Route as authenticatedIndexRouteImport } from './routes/(authenticated)/index'
 import { Route as authenticatedBackendRouteRouteImport } from './routes/(authenticated)/backend/route'
 import { Route as authenticatedClassifyRouteImport } from './routes/(authenticated)/classify'
+import { Route as authenticatedDepartmentsRouteImport } from './routes/(authenticated)/departments'
 import { Route as authenticatedRequestAccessRouteImport } from './routes/(authenticated)/request-access'
 import { Route as authenticatedVrfRouteImport } from './routes/(authenticated)/vrf'
 import { Route as authenticatedBackendIndexRouteImport } from './routes/(authenticated)/backend/index'
@@ -20,6 +21,7 @@ import { Route as authenticatedBackendAiUsageRouteImport } from './routes/(authe
 import { Route as authenticatedBackendAnalyticsRouteImport } from './routes/(authenticated)/backend/analytics'
 import { Route as authenticatedBackendCodesRouteImport } from './routes/(authenticated)/backend/codes'
 import { Route as authenticatedBackendCorpusRouteImport } from './routes/(authenticated)/backend/corpus'
+import { Route as authenticatedBackendDepartmentsRouteImport } from './routes/(authenticated)/backend/departments'
 import { Route as authenticatedBackendFitRouteImport } from './routes/(authenticated)/backend/fit'
 import { Route as authenticatedBackendJobsRouteImport } from './routes/(authenticated)/backend/jobs'
 import { Route as authenticatedBackendReportsRouteImport } from './routes/(authenticated)/backend/reports'
@@ -57,6 +59,12 @@ const authenticatedClassifyRoute = authenticatedClassifyRouteImport.update({
   path: '/classify',
   getParentRoute: () => authenticatedRouteRoute,
 } as any)
+const authenticatedDepartmentsRoute =
+  authenticatedDepartmentsRouteImport.update({
+    id: '/departments',
+    path: '/departments',
+    getParentRoute: () => authenticatedRouteRoute,
+  } as any)
 const authenticatedRequestAccessRoute =
   authenticatedRequestAccessRouteImport.update({
     id: '/request-access',
@@ -96,6 +104,12 @@ const authenticatedBackendCorpusRoute =
   authenticatedBackendCorpusRouteImport.update({
     id: '/corpus',
     path: '/corpus',
+    getParentRoute: () => authenticatedBackendRouteRoute,
+  } as any)
+const authenticatedBackendDepartmentsRoute =
+  authenticatedBackendDepartmentsRouteImport.update({
+    id: '/departments',
+    path: '/departments',
     getParentRoute: () => authenticatedBackendRouteRoute,
   } as any)
 const authenticatedBackendFitRoute = authenticatedBackendFitRouteImport.update({
@@ -193,6 +207,7 @@ const authenticatedBackendJdSlugSplatRoute =
 export interface FileRoutesByFullPath {
   '/backend': typeof authenticatedBackendRouteRouteWithChildren
   '/classify': typeof authenticatedClassifyRoute
+  '/departments': typeof authenticatedDepartmentsRoute
   '/request-access': typeof authenticatedRequestAccessRoute
   '/vrf': typeof authenticatedVrfRoute
   '/': typeof authenticatedIndexRoute
@@ -200,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/backend/analytics': typeof authenticatedBackendAnalyticsRoute
   '/backend/codes': typeof authenticatedBackendCodesRoute
   '/backend/corpus': typeof authenticatedBackendCorpusRoute
+  '/backend/departments': typeof authenticatedBackendDepartmentsRoute
   '/backend/fit': typeof authenticatedBackendFitRoute
   '/backend/jobs': typeof authenticatedBackendJobsRoute
   '/backend/reports': typeof authenticatedBackendReportsRoute
@@ -220,6 +236,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/classify': typeof authenticatedClassifyRoute
+  '/departments': typeof authenticatedDepartmentsRoute
   '/request-access': typeof authenticatedRequestAccessRoute
   '/vrf': typeof authenticatedVrfRoute
   '/': typeof authenticatedIndexRoute
@@ -227,6 +244,7 @@ export interface FileRoutesByTo {
   '/backend/analytics': typeof authenticatedBackendAnalyticsRoute
   '/backend/codes': typeof authenticatedBackendCodesRoute
   '/backend/corpus': typeof authenticatedBackendCorpusRoute
+  '/backend/departments': typeof authenticatedBackendDepartmentsRoute
   '/backend/fit': typeof authenticatedBackendFitRoute
   '/backend/jobs': typeof authenticatedBackendJobsRoute
   '/backend/reports': typeof authenticatedBackendReportsRoute
@@ -250,6 +268,7 @@ export interface FileRoutesById {
   '/(authenticated)': typeof authenticatedRouteRouteWithChildren
   '/(authenticated)/backend': typeof authenticatedBackendRouteRouteWithChildren
   '/(authenticated)/classify': typeof authenticatedClassifyRoute
+  '/(authenticated)/departments': typeof authenticatedDepartmentsRoute
   '/(authenticated)/request-access': typeof authenticatedRequestAccessRoute
   '/(authenticated)/vrf': typeof authenticatedVrfRoute
   '/(authenticated)/': typeof authenticatedIndexRoute
@@ -257,6 +276,7 @@ export interface FileRoutesById {
   '/(authenticated)/backend/analytics': typeof authenticatedBackendAnalyticsRoute
   '/(authenticated)/backend/codes': typeof authenticatedBackendCodesRoute
   '/(authenticated)/backend/corpus': typeof authenticatedBackendCorpusRoute
+  '/(authenticated)/backend/departments': typeof authenticatedBackendDepartmentsRoute
   '/(authenticated)/backend/fit': typeof authenticatedBackendFitRoute
   '/(authenticated)/backend/jobs': typeof authenticatedBackendJobsRoute
   '/(authenticated)/backend/reports': typeof authenticatedBackendReportsRoute
@@ -280,6 +300,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/backend'
     | '/classify'
+    | '/departments'
     | '/request-access'
     | '/vrf'
     | '/'
@@ -287,6 +308,7 @@ export interface FileRouteTypes {
     | '/backend/analytics'
     | '/backend/codes'
     | '/backend/corpus'
+    | '/backend/departments'
     | '/backend/fit'
     | '/backend/jobs'
     | '/backend/reports'
@@ -307,6 +329,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/classify'
+    | '/departments'
     | '/request-access'
     | '/vrf'
     | '/'
@@ -314,6 +337,7 @@ export interface FileRouteTypes {
     | '/backend/analytics'
     | '/backend/codes'
     | '/backend/corpus'
+    | '/backend/departments'
     | '/backend/fit'
     | '/backend/jobs'
     | '/backend/reports'
@@ -336,6 +360,7 @@ export interface FileRouteTypes {
     | '/(authenticated)'
     | '/(authenticated)/backend'
     | '/(authenticated)/classify'
+    | '/(authenticated)/departments'
     | '/(authenticated)/request-access'
     | '/(authenticated)/vrf'
     | '/(authenticated)/'
@@ -343,6 +368,7 @@ export interface FileRouteTypes {
     | '/(authenticated)/backend/analytics'
     | '/(authenticated)/backend/codes'
     | '/(authenticated)/backend/corpus'
+    | '/(authenticated)/backend/departments'
     | '/(authenticated)/backend/fit'
     | '/(authenticated)/backend/jobs'
     | '/(authenticated)/backend/reports'
@@ -396,6 +422,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authenticatedClassifyRouteImport
       parentRoute: typeof authenticatedRouteRoute
     }
+    '/(authenticated)/departments': {
+      id: '/(authenticated)/departments'
+      path: '/departments'
+      fullPath: '/departments'
+      preLoaderRoute: typeof authenticatedDepartmentsRouteImport
+      parentRoute: typeof authenticatedRouteRoute
+    }
     '/(authenticated)/request-access': {
       id: '/(authenticated)/request-access'
       path: '/request-access'
@@ -443,6 +476,13 @@ declare module '@tanstack/react-router' {
       path: '/corpus'
       fullPath: '/backend/corpus'
       preLoaderRoute: typeof authenticatedBackendCorpusRouteImport
+      parentRoute: typeof authenticatedBackendRouteRoute
+    }
+    '/(authenticated)/backend/departments': {
+      id: '/(authenticated)/backend/departments'
+      path: '/departments'
+      fullPath: '/backend/departments'
+      preLoaderRoute: typeof authenticatedBackendDepartmentsRouteImport
       parentRoute: typeof authenticatedBackendRouteRoute
     }
     '/(authenticated)/backend/fit': {
@@ -565,6 +605,7 @@ interface authenticatedBackendRouteRouteChildren {
   authenticatedBackendAnalyticsRoute: typeof authenticatedBackendAnalyticsRoute
   authenticatedBackendCodesRoute: typeof authenticatedBackendCodesRoute
   authenticatedBackendCorpusRoute: typeof authenticatedBackendCorpusRoute
+  authenticatedBackendDepartmentsRoute: typeof authenticatedBackendDepartmentsRoute
   authenticatedBackendFitRoute: typeof authenticatedBackendFitRoute
   authenticatedBackendJobsRoute: typeof authenticatedBackendJobsRoute
   authenticatedBackendReportsRoute: typeof authenticatedBackendReportsRoute
@@ -585,6 +626,7 @@ const authenticatedBackendRouteRouteChildren: authenticatedBackendRouteRouteChil
     authenticatedBackendAnalyticsRoute: authenticatedBackendAnalyticsRoute,
     authenticatedBackendCodesRoute: authenticatedBackendCodesRoute,
     authenticatedBackendCorpusRoute: authenticatedBackendCorpusRoute,
+    authenticatedBackendDepartmentsRoute: authenticatedBackendDepartmentsRoute,
     authenticatedBackendFitRoute: authenticatedBackendFitRoute,
     authenticatedBackendJobsRoute: authenticatedBackendJobsRoute,
     authenticatedBackendReportsRoute: authenticatedBackendReportsRoute,
@@ -624,6 +666,7 @@ const authenticatedClassSlugRouteWithChildren =
 interface authenticatedRouteRouteChildren {
   authenticatedBackendRouteRoute: typeof authenticatedBackendRouteRouteWithChildren
   authenticatedClassifyRoute: typeof authenticatedClassifyRoute
+  authenticatedDepartmentsRoute: typeof authenticatedDepartmentsRoute
   authenticatedRequestAccessRoute: typeof authenticatedRequestAccessRoute
   authenticatedVrfRoute: typeof authenticatedVrfRoute
   authenticatedIndexRoute: typeof authenticatedIndexRoute
@@ -636,6 +679,7 @@ interface authenticatedRouteRouteChildren {
 const authenticatedRouteRouteChildren: authenticatedRouteRouteChildren = {
   authenticatedBackendRouteRoute: authenticatedBackendRouteRouteWithChildren,
   authenticatedClassifyRoute: authenticatedClassifyRoute,
+  authenticatedDepartmentsRoute: authenticatedDepartmentsRoute,
   authenticatedRequestAccessRoute: authenticatedRequestAccessRoute,
   authenticatedVrfRoute: authenticatedVrfRoute,
   authenticatedIndexRoute: authenticatedIndexRoute,

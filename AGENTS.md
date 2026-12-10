@@ -112,6 +112,17 @@ numbers, so they never reach an author's browser). An author's own finished JD i
 author (`JdSharing`): a random key they can revoke; the reader sees its cleaned text, never the
 author, notes to HR or audit trail, and working from it copies it as the reader's own draft.
 
+**Department templates** (decided 2026-12-10). A department's own version of a class's
+envelope (`DepartmentTemplate`), built only from one department of one business unit's JDs in the
+class — for UC Davis Health especially, where licenses differ by department. A group qualifies with
+more than three JDs (`DepartmentTemplates.MinJds`); an admin builds each one from Back end →
+Departments, and rebuilds it when more JDs come in (a class rebuild does not rebuild them). Authors
+find them under Department JDs, grouped by unit, Med first. Only the envelope differs: grade, FLSA,
+union and every other fixed attribute stay the class's. Every build step reads the template's
+envelope when the request names it (`BuildRequest.DepartmentTemplateId`); a template of another
+class is refused, never swapped for the class's. The envelope is kept as JSON and cleaned of
+personal details on save like any other envelope. Not carried in an environment package.
+
 **Problem reports** (decided 2026-10-28): CRU hosts JDWriter and carries its Azure costs, but not
 its support. The footer's "Report a problem" goes to the app's own admins (Back end → Reports), never
 to CRU's help desk. Reports — kind, message, page path (no query string), browser, sender — live in
