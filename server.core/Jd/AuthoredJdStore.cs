@@ -59,6 +59,11 @@ public sealed class SavedJd
 
     /// <summary>Whether the JD carries the author's own summary rather than the class's.</summary>
     public bool SummaryEdited { get; set; }
+    /// <summary>Set while the author shares it by link (<see cref="JdSharing"/>). Shown to its author only.</summary>
+    public Guid? ShareKey { get; set; }
+
+    /// <summary>The caller wrote it and it is finished, so they may share it. Set per request.</summary>
+    public bool CanShare { get; set; }
     public string? CreatedBy { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
@@ -354,6 +359,7 @@ public sealed class AuthoredJdStore
             Assembled = a.AssembledAt != null,
             SummaryEdited = a.SummaryEdited,
             CreatedBy = a.CreatedBy?.DisplayName ?? a.CreatedBy?.LoginId,
+            ShareKey = a.ShareKey,
             CreatedAt = a.CreatedAt,
             UpdatedAt = a.UpdatedAt,
         };

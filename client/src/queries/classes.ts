@@ -70,9 +70,9 @@ export const useArchive = (slug: string) => useQuery(archiveQueryOptions(slug));
 /** Start a draft from an archived JD: its work placed in the class's functions, its specifics kept. */
 export const useStartFromArchive = (slug: string) =>
   useMutation({
-    mutationFn: (sourceFile: string) =>
+    mutationFn: (id: number) =>
       fetchJson<FitRewriteResponse>(`/api/classes/${encodeURIComponent(slug)}/archive/start`, {
-        body: JSON.stringify({ sourceFile }),
+        body: JSON.stringify({ id }),
         method: 'POST',
       }),
   });

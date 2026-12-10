@@ -36,6 +36,7 @@ const finished = (over: Partial<SavedJd> = {}): SavedJd => ({
   },
   notes: '',
   salaryGrade: 'STEPS',
+  shareKey: null,
   slug: '009605-lab-ast-1',
   status: 'ready',
   supervises: true,

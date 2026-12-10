@@ -52,6 +52,7 @@ const saved = (over: Partial<SavedJd> = {}): SavedJd => ({
   },
   notes: 'Replaces a retiring incumbent.',
   salaryGrade: 'STEPS',
+  shareKey: null,
   slug: '009605-lab-ast-1',
   status: 'ready',
   title: 'Lab Ast 1',
@@ -235,5 +236,43 @@ describe('saved JDs', () => {
     await user.click(await screen.findByRole('button', { name: /Assemble the JD/ }));
 
     expect(await screen.findByTestId('from-envelope')).toHaveTextContent(/no AI review was needed/);
+  });
+
+  it('shares a finished JD by link, copies it, and stops sharing', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    let shareKey: null | string = null;
+    const calls: string[] = [];
+    testServer.use(
+      http.get('/api/jds/:id', () => HttpResponse.json(saved({ canShare: true, shareKey }))),
+      http.post('/api/jds/7/share', () => {
+        calls.push('share');
+        shareKey = '00000000-0000-0000-0000-000000000001';
+        return HttpResponse.json({ shareKey });
+      }),
+      http.delete('/api/jds/7/share', () => {
+        calls.push('stop');
+        shareKey = null;
+        return HttpResponse.json({ ok: true });
+      })
+    );
+    renderRoute({ initialPath: '/jds/7' });
+
+    await user.click(await screen.findByRole('button', { name: 'Share by link' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy link' }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/shared/00000000-0000-0000-0000-000000000001`);
+
+    await user.click(screen.getByRole('button', { name: 'Stop sharing' }));
+    expect(await screen.findByRole('button', { name: 'Share by link' })).toBeInTheDocument();
+    expect(calls).toEqual(['share', 'stop']);
+  });
+
+  it('offers no sharing on a JD the reader can’t share', async () => {
+    testServer.use(http.get('/api/jds/:id', () => HttpResponse.json(saved({ canShare: false }))));
+    renderRoute({ initialPath: '/jds/7' });
+
+    await screen.findByText('Coordinates the annual plant sale');
+    expect(screen.queryByTestId('share-jd')).not.toBeInTheDocument();
   });
 });

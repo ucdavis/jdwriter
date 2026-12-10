@@ -28,6 +28,7 @@ import { Route as authenticatedBackendStandardsRouteImport } from './routes/(aut
 import { Route as authenticatedClassSlugRouteImport } from './routes/(authenticated)/class.$slug'
 import { Route as authenticatedJdsIndexRouteImport } from './routes/(authenticated)/jds.index'
 import { Route as authenticatedJdsIdRouteImport } from './routes/(authenticated)/jds.$id'
+import { Route as authenticatedSharedKeyRouteImport } from './routes/(authenticated)/shared.$key'
 import { Route as authenticatedBackendDescriptionsIndexRouteImport } from './routes/(authenticated)/backend/descriptions.index'
 import { Route as authenticatedBackendDescriptionsIdRouteImport } from './routes/(authenticated)/backend/descriptions.$id'
 import { Route as authenticatedBackendEditSlugRouteImport } from './routes/(authenticated)/backend/edit.$slug'
@@ -141,6 +142,11 @@ const authenticatedJdsIdRoute = authenticatedJdsIdRouteImport.update({
   path: '/jds/$id',
   getParentRoute: () => authenticatedRouteRoute,
 } as any)
+const authenticatedSharedKeyRoute = authenticatedSharedKeyRouteImport.update({
+  id: '/shared/$key',
+  path: '/shared/$key',
+  getParentRoute: () => authenticatedRouteRoute,
+} as any)
 const authenticatedBackendDescriptionsIndexRoute =
   authenticatedBackendDescriptionsIndexRouteImport.update({
     id: '/descriptions/',
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/backend/standards': typeof authenticatedBackendStandardsRoute
   '/class/$slug': typeof authenticatedClassSlugRouteWithChildren
   '/jds/$id': typeof authenticatedJdsIdRoute
+  '/shared/$key': typeof authenticatedSharedKeyRoute
   '/backend/': typeof authenticatedBackendIndexRoute
   '/jds/': typeof authenticatedJdsIndexRoute
   '/backend/descriptions/$id': typeof authenticatedBackendDescriptionsIdRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/backend/standards': typeof authenticatedBackendStandardsRoute
   '/class/$slug': typeof authenticatedClassSlugRouteWithChildren
   '/jds/$id': typeof authenticatedJdsIdRoute
+  '/shared/$key': typeof authenticatedSharedKeyRoute
   '/backend': typeof authenticatedBackendIndexRoute
   '/jds': typeof authenticatedJdsIndexRoute
   '/backend/descriptions/$id': typeof authenticatedBackendDescriptionsIdRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/(authenticated)/backend/standards': typeof authenticatedBackendStandardsRoute
   '/(authenticated)/class/$slug': typeof authenticatedClassSlugRouteWithChildren
   '/(authenticated)/jds/$id': typeof authenticatedJdsIdRoute
+  '/(authenticated)/shared/$key': typeof authenticatedSharedKeyRoute
   '/(authenticated)/backend/': typeof authenticatedBackendIndexRoute
   '/(authenticated)/jds/': typeof authenticatedJdsIndexRoute
   '/(authenticated)/backend/descriptions/$id': typeof authenticatedBackendDescriptionsIdRoute
@@ -285,6 +294,7 @@ export interface FileRouteTypes {
     | '/backend/standards'
     | '/class/$slug'
     | '/jds/$id'
+    | '/shared/$key'
     | '/backend/'
     | '/jds/'
     | '/backend/descriptions/$id'
@@ -311,6 +321,7 @@ export interface FileRouteTypes {
     | '/backend/standards'
     | '/class/$slug'
     | '/jds/$id'
+    | '/shared/$key'
     | '/backend'
     | '/jds'
     | '/backend/descriptions/$id'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/(authenticated)/backend/standards'
     | '/(authenticated)/class/$slug'
     | '/(authenticated)/jds/$id'
+    | '/(authenticated)/shared/$key'
     | '/(authenticated)/backend/'
     | '/(authenticated)/jds/'
     | '/(authenticated)/backend/descriptions/$id'
@@ -489,6 +501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authenticatedJdsIdRouteImport
       parentRoute: typeof authenticatedRouteRoute
     }
+    '/(authenticated)/shared/$key': {
+      id: '/(authenticated)/shared/$key'
+      path: '/shared/$key'
+      fullPath: '/shared/$key'
+      preLoaderRoute: typeof authenticatedSharedKeyRouteImport
+      parentRoute: typeof authenticatedRouteRoute
+    }
     '/(authenticated)/backend/descriptions/': {
       id: '/(authenticated)/backend/descriptions/'
       path: '/descriptions'
@@ -610,6 +629,7 @@ interface authenticatedRouteRouteChildren {
   authenticatedIndexRoute: typeof authenticatedIndexRoute
   authenticatedClassSlugRoute: typeof authenticatedClassSlugRouteWithChildren
   authenticatedJdsIdRoute: typeof authenticatedJdsIdRoute
+  authenticatedSharedKeyRoute: typeof authenticatedSharedKeyRoute
   authenticatedJdsIndexRoute: typeof authenticatedJdsIndexRoute
 }
 
@@ -621,6 +641,7 @@ const authenticatedRouteRouteChildren: authenticatedRouteRouteChildren = {
   authenticatedIndexRoute: authenticatedIndexRoute,
   authenticatedClassSlugRoute: authenticatedClassSlugRouteWithChildren,
   authenticatedJdsIdRoute: authenticatedJdsIdRoute,
+  authenticatedSharedKeyRoute: authenticatedSharedKeyRoute,
   authenticatedJdsIndexRoute: authenticatedJdsIndexRoute,
 }
 

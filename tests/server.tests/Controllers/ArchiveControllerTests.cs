@@ -42,6 +42,8 @@ public class ArchiveControllerTests
         return db;
     }
 
+    private static int IdOf(AppDbContext db, string sourceFile) => db.JobDescriptions.Single(j => j.SourceFile == sourceFile).Id;
+
     private static JobDescription Jd(string sourceFile, string code, string workingTitle)
     {
         var jd = new JobDescription
@@ -78,6 +80,9 @@ public class ArchiveControllerTests
         jds[0].GetProperty("Responsibilities")[0].GetProperty("Duties")[0].GetString()
             .Should().Be("Prepares budget forecasts for the tomato trials.");
         json.Should().NotContain("40000001").And.NotContain("PositionNumber").And.NotContain("ReportsTo");
+        json.Should().NotContain("40917603", "an HRTMS file name embeds the position number, so a JD is addressed by its id")
+            .And.NotContain("Job Description.html");
+        jds[0].GetProperty("Id").GetInt32().Should().Be(db.JobDescriptions.Single(j => j.SourceFile == SourceFile).Id);
     }
 
     [Fact]
@@ -85,9 +90,9 @@ public class ArchiveControllerTests
     {
         using var db = await Seed();
 
-        (await Controller(db, new FakeStructuredLlm()).Start(Slug, new() { SourceFile = "Other (40000002)_[0001]_Job Description.html" }, default))
+        (await Controller(db, new FakeStructuredLlm()).Start(Slug, new() { Id = IdOf(db, "Other (40000002)_[0001]_Job Description.html") }, default))
             .Should().BeOfType<NotFoundObjectResult>();
-        (await Controller(db, new FakeStructuredLlm { HasApiKey = false }).Start(Slug, new() { SourceFile = SourceFile }, default))
+        (await Controller(db, new FakeStructuredLlm { HasApiKey = false }).Start(Slug, new() { Id = IdOf(db, SourceFile) }, default))
             .Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(503);
     }
 
@@ -104,7 +109,7 @@ public class ArchiveControllerTests
             matches = Array.Empty<object>(),
         });
 
-        var ok = (await Controller(db, llm).Start(Slug, new() { SourceFile = SourceFile }, default)).Should().BeOfType<OkObjectResult>().Subject;
+        var ok = (await Controller(db, llm).Start(Slug, new() { Id = IdOf(db, SourceFile) }, default)).Should().BeOfType<OkObjectResult>().Subject;
 
         llm.Requests.Single().System.Should().Contain("the unit's specifics must survive");
         var draft = db.AuthoredJds.Single();

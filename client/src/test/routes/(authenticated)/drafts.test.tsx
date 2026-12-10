@@ -36,6 +36,7 @@ const draftJd = (state: DraftState | null, over: Partial<SavedJd> = {}): SavedJd
   },
   notes: '',
   salaryGrade: null,
+  shareKey: null,
   slug: '009605-lab-ast-1',
   status: 'draft',
   title: 'Lab Ast 1',

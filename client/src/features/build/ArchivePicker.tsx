@@ -4,6 +4,7 @@ import { messageOf } from '@/features/browse/NlIntake.tsx';
 import { useArchive, useStartFromArchive } from '@/queries/classes.ts';
 import { useNavigate } from '@tanstack/react-router';
 import { useDialog } from '@/shared/ui/useDialog.ts';
+import { CopyLink } from '@/shared/ui/CopyLink.tsx';
 import { useEffect, useRef, useState } from 'react';
 
 const originLabel: Record<ArchivedJd['origin'], string> = {
@@ -20,10 +21,25 @@ const originLabel: Record<ArchivedJd['origin'], string> = {
  * specifics — its duties placed under the class's functions, its summary kept — saved as a draft
  * that opens here, to be checked like any other build. A class with no archived JDs shows the badge
  * as plain text.
+ *
+ * Each JD can be shared by link (decided 2026-12-10): /class/{slug}?jd={id} opens this list on that
+ * JD's preview (`openJd`), ready to work from. `onClose` lets the page drop the link's ?jd.
  */
-export const ArchivePicker = ({ label, slug, tone }: { label: string; slug: string; tone: Tone }) => {
+export const ArchivePicker = ({
+  label,
+  onClose,
+  openJd,
+  slug,
+  tone,
+}: {
+  label: string;
+  onClose?: () => void;
+  openJd?: number;
+  slug: string;
+  tone: Tone;
+}) => {
   const archive = useArchive(slug);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openJd != null);
   const jds = archive.data?.jds ?? [];
 
   if (jds.length === 0) {
@@ -41,7 +57,17 @@ export const ArchivePicker = ({ label, slug, tone }: { label: string; slug: stri
         <Badge tone={tone}>{label}</Badge>
         <span className="sr-only">: see them, and work from one</span>
       </button>
-      {open ? <ArchiveDialog jds={jds} onClose={() => setOpen(false)} slug={slug} /> : null}
+      {open ? (
+        <ArchiveDialog
+          initialJd={openJd}
+          jds={jds}
+          onClose={() => {
+            setOpen(false);
+            onClose?.();
+          }}
+          slug={slug}
+        />
+      ) : null}
     </>
   );
 };
@@ -57,9 +83,19 @@ const matches = (jd: ArchivedJd, query: string) => {
   );
 };
 
-const ArchiveDialog = ({ jds, onClose, slug }: { jds: ArchivedJd[]; onClose: () => void; slug: string }) => {
+const ArchiveDialog = ({
+  initialJd,
+  jds,
+  onClose,
+  slug,
+}: {
+  initialJd?: number;
+  jds: ArchivedJd[];
+  onClose: () => void;
+  slug: string;
+}) => {
   const [query, setQuery] = useState('');
-  const [chosen, setChosen] = useState<ArchivedJd | null>(null);
+  const [chosen, setChosen] = useState<ArchivedJd | null>(() => jds.find((jd) => jd.id === initialJd) ?? null);
   const start = useStartFromArchive(slug);
   const navigate = useNavigate();
   const shown = jds.filter((jd) => matches(jd, query));
@@ -77,7 +113,7 @@ const ArchiveDialog = ({ jds, onClose, slug }: { jds: ArchivedJd[]; onClose: () 
   }, [chosen]);
 
   const workFrom = (jd: ArchivedJd) =>
-    start.mutate(jd.sourceFile, {
+    start.mutate(jd.id, {
       onSuccess: (r) => {
         onClose();
         void navigate({ params: { slug: r.slug }, search: { draft: r.authoredJdId }, to: '/class/$slug' });
@@ -98,6 +134,12 @@ const ArchiveDialog = ({ jds, onClose, slug }: { jds: ArchivedJd[]; onClose: () 
             <div className="mt-1 flex flex-wrap items-center gap-2 text-base text-base-content/70">
               {chosen.department}
               <Badge tone="muted">{originLabel[chosen.origin]}</Badge>
+              <CopyLink
+                className="btn btn-ghost btn-xs"
+                key={chosen.id}
+                label="Copy link to share"
+                path={`/class/${encodeURIComponent(slug)}?jd=${chosen.id}`}
+              />
             </div>
             <div className="mt-4 max-h-[50vh] overflow-y-auto pr-1" data-testid="archive-preview">
               {chosen.summary ? <p className="text-base leading-relaxed">{chosen.summary}</p> : null}
@@ -166,7 +208,7 @@ const ArchiveDialog = ({ jds, onClose, slug }: { jds: ArchivedJd[]; onClose: () 
             </p>
             <ul className="mt-3 max-h-[55vh] divide-y divide-base-300 overflow-y-auto" data-testid="archive-list">
               {shown.map((jd) => (
-                <li key={jd.sourceFile}>
+                <li key={jd.id}>
                   <button
                     className="w-full px-1 py-2.5 text-left hover:bg-base-200"
                     onClick={() => {

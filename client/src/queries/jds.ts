@@ -1,6 +1,6 @@
 import { fetchJson } from '../lib/api.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SavedJd, SavedJdListResponse } from '../lib/contracts.ts';
+import type { SavedJd, SavedJdListResponse, SharedJdPreview } from '../lib/contracts.ts';
 
 export type JdScope = 'all' | 'mine';
 
@@ -25,3 +25,27 @@ export const useDeleteJd = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['jds'] }),
   });
 };
+
+/** Share one of your finished JDs by link, or stop sharing it (the link stops working). */
+export const useShareJd = (id: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (share: boolean) =>
+      fetchJson<{ ok: true } | { shareKey: string }>(`/api/jds/${id}/share`, { method: share ? 'POST' : 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['jds', 'one', id] }),
+  });
+};
+
+export const sharedJdQueryOptions = (key: string) => ({
+  queryFn: () => fetchJson<SharedJdPreview>(`/api/jds/shared/${encodeURIComponent(key)}`),
+  queryKey: ['jds', 'shared', key] as const,
+});
+
+/** Work from a shared JD: a copy saved as your own draft. */
+export const useCopySharedJd = (key: string) =>
+  useMutation({
+    mutationFn: () =>
+      fetchJson<{ authoredJdId: number; slug: string }>(`/api/jds/shared/${encodeURIComponent(key)}/copy`, {
+        method: 'POST',
+      }),
+  });
