@@ -93,14 +93,15 @@ const draft = (): SavedJd => ({
   workingTitle: 'Greenhouse Assistant',
 });
 
-describe('starting from an archived job description', () => {
+describe('working from one of the JDs the class was built from', () => {
   setupRouteTest();
 
-  it('offers nothing when the class has no archived JDs', async () => {
+  it('shows the badge as plain text when the class has no archived JDs', async () => {
     renderRoute({ initialPath: `/class/${SLUG}` });
 
     await screen.findByTestId('duties-intro');
-    expect(screen.queryByRole('button', { name: /start from an archived job description/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/^Built from \d+ job descriptions?$/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Built from/ })).not.toBeInTheDocument();
   });
 
   it('lists the class’s JDs by working title, searches their wording, and previews one', async () => {
@@ -108,7 +109,7 @@ describe('starting from an archived job description', () => {
     withArchive();
     renderRoute({ initialPath: `/class/${SLUG}` });
 
-    await user.click(await screen.findByRole('button', { name: 'Or start from an archived job description (2)' }));
+    await user.click(await screen.findByRole('button', { name: /^Built from \d+ job descriptions?: see them, and work from one$/ }));
     const list = screen.getByTestId('archive-list');
     expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual([
       expect.stringContaining('Greenhouse Assistant'),
@@ -152,7 +153,7 @@ describe('starting from an archived job description', () => {
     );
     renderRoute({ initialPath: `/class/${SLUG}` });
 
-    await user.click(await screen.findByRole('button', { name: /start from an archived job description/ }));
+    await user.click(await screen.findByRole('button', { name: /^Built from \d+ job descriptions?: see them, and work from one$/ }));
     await user.click(within(screen.getByTestId('archive-list')).getByRole('button', { name: /Greenhouse Assistant/ }));
 
     expect(screen.getByTestId('titles-only')).toHaveTextContent(
@@ -182,7 +183,7 @@ describe('starting from an archived job description', () => {
     );
     renderRoute({ initialPath: `/class/${SLUG}` });
 
-    await user.click(await screen.findByRole('button', { name: /start from an archived job description/ }));
+    await user.click(await screen.findByRole('button', { name: /^Built from \d+ job descriptions?: see them, and work from one$/ }));
     await user.click(within(screen.getByTestId('archive-list')).getByRole('button', { name: /Greenhouse Assistant/ }));
     await user.click(screen.getByRole('button', { name: 'Work from this JD' }));
 
@@ -202,7 +203,7 @@ describe('starting from an archived job description', () => {
     );
     renderRoute({ initialPath: `/class/${SLUG}` });
 
-    await user.click(await screen.findByRole('button', { name: /start from an archived job description/ }));
+    await user.click(await screen.findByRole('button', { name: /^Built from \d+ job descriptions?: see them, and work from one$/ }));
     await user.click(within(screen.getByTestId('archive-list')).getByRole('button', { name: /Insectary Assistant/ }));
     await user.click(screen.getByRole('button', { name: 'Work from this JD' }));
 

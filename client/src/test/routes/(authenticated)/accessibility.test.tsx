@@ -60,7 +60,7 @@ describe('accessibility', () => {
     testServer.use(http.get(`/api/classes/${SLUG}/archive`, () => HttpResponse.json({ jds: archived })));
     renderRoute({ initialPath: `/class/${SLUG}` });
 
-    const opener = await screen.findByRole('button', { name: /start from an archived job description/ });
+    const opener = await screen.findByRole('button', { name: /^Built from \d+ job descriptions?: see them, and work from one$/ });
     await user.click(opener);
     const dialog = screen.getByRole('dialog');
     expect(screen.getByRole('searchbox', { name: 'Search archived job descriptions' })).toHaveFocus();
@@ -80,7 +80,7 @@ describe('accessibility', () => {
     testServer.use(http.get(`/api/classes/${SLUG}/archive`, () => HttpResponse.json({ jds: archived })));
     renderRoute({ initialPath: `/class/${SLUG}` });
 
-    await user.click(await screen.findByRole('button', { name: /start from an archived job description/ }));
+    await user.click(await screen.findByRole('button', { name: /^Built from \d+ job descriptions?: see them, and work from one$/ }));
     await user.type(screen.getByRole('searchbox', { name: 'Search archived job descriptions' }), 'insect');
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('status')).toHaveTextContent('1 job description match.');
