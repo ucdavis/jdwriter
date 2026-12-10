@@ -103,6 +103,7 @@ const Progress = ({ onGo, step }: { onGo: (step: Step) => void; step: Step }) =>
  * drifting one JD at a time.
  */
 export const BuildFlow = ({
+  departmentTemplateId,
   draft,
   envelope,
   overview,
@@ -110,6 +111,8 @@ export const BuildFlow = ({
   slug,
   title,
 }: {
+  /** Building from a department template: every request names it, so the server reads its envelope. */
+  departmentTemplateId?: number | null;
   /** A saved JD to continue: its id and the build screen as it was left. */
   draft?: { id: number; state: DraftState | null } | null;
   envelope: EnvelopeSections;
@@ -123,6 +126,7 @@ export const BuildFlow = ({
 }) => {
   const [step, setStep] = useState<Step>('duties');
   const state = useBuildState(envelope, draft?.state, role, title);
+  const buildRequest = () => ({ ...state.buildRequest(slug), departmentTemplateId: departmentTemplateId ?? null });
   // Suggestions only: if they can't be fetched, the department is typed as before.
   const departments = useQuery(departmentsQueryOptions());
   const saveDraft = useSaveDraft();
@@ -175,7 +179,7 @@ export const BuildFlow = ({
   // reworded — moves straight on.
   const checkDuties = () => {
     const key = state.checkKey;
-    check.mutate(state.buildRequest(slug), {
+    check.mutate(buildRequest(), {
       onSuccess: (result) => {
         setDutiesCheck({ key, result });
         if (result.verdict === 'in_envelope' && (result.changes ?? []).length === 0) {
@@ -187,7 +191,7 @@ export const BuildFlow = ({
 
   const runAssemble = () =>
     assemble.mutate(
-      { ...state.buildRequest(slug), authoredJdId: savedId, draftState: state.snapshot() },
+      { ...buildRequest(), authoredJdId: savedId, draftState: state.snapshot() },
       {
         onSuccess: (result) => {
           setSavedId(result.authoredJdId);
@@ -206,7 +210,7 @@ export const BuildFlow = ({
       return;
     }
     const key = state.checkKey;
-    check.mutate(state.buildRequest(slug), {
+    check.mutate(buildRequest(), {
       onSuccess: (result) => {
         if (result.verdict === 'in_envelope') {
           runAssemble();
@@ -239,7 +243,7 @@ export const BuildFlow = ({
         disabled={saveDraft.isPending}
         onClick={() =>
           saveDraft.mutate(
-            { ...state.buildRequest(slug), authoredJdId: savedId, draftState: state.snapshot() },
+            { ...buildRequest(), authoredJdId: savedId, draftState: state.snapshot() },
             { onSuccess: (r) => setSavedId(r.authoredJdId) }
           )
         }
@@ -375,7 +379,7 @@ export const BuildFlow = ({
               check={dutiesCurrent}
               currentTitle={title}
               heading={dutiesCurrent.verdict === 'out_of_envelope' ? 'Check completed — take a look' : 'Check completed!'}
-              onLookForBetterFit={() => betterFit.mutate(state.buildRequest(slug))}
+              onLookForBetterFit={() => betterFit.mutate(buildRequest())}
             />
           ) : dutiesCheck ? (
             <p className="text-base text-base-content/70" data-testid="check-stale">
@@ -471,7 +475,7 @@ export const BuildFlow = ({
               check={finalCheck.result}
               currentTitle={title}
               heading="Final check — a few things to look at"
-              onLookForBetterFit={() => betterFit.mutate(state.buildRequest(slug))}
+              onLookForBetterFit={() => betterFit.mutate(buildRequest())}
             />
           ) : null}
 

@@ -1,4 +1,4 @@
-import { Card, Eyebrow, PageHeader } from '@/shared/ui/primitives.tsx';
+import { Badge, Card, Eyebrow, PageHeader } from '@/shared/ui/primitives.tsx';
 import { usePageTitle } from '@/shared/ui/usePageTitle.ts';
 import { StandardDetail } from '@/features/build/StandardDetail.tsx';
 import { SiteNote } from '@/shared/ui/SiteNote.tsx';
@@ -11,8 +11,14 @@ import { useQuery } from '@tanstack/react-query';
 import { classProfileQueryOptions, useClassProfile } from '@/queries/classes.ts';
 import { useIsAdmin } from '@/shared/ui/AppShell.tsx';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import type { ClassProfileResponse, Distribution, EnvelopeSource } from '@/lib/contracts.ts';
+import type { ClassProfileResponse, Distribution, EnvelopeSource, SavedJd } from '@/lib/contracts.ts';
 import type { RouterContext } from '@/main.tsx';
+
+type ClassSearch = { dept?: number; draft?: number; jd?: number };
+
+/** The department template to build from: the link's, else the one a draft of this class was written from. */
+const templateOf = (slug: string, dept: number | undefined, saved: SavedJd | null | undefined): number | null =>
+  dept ?? (saved && saved.slug === slug ? (saved.departmentTemplateId ?? null) : null);
 
 const positiveId = (v: unknown): number | undefined => {
   const n = Number(v);
@@ -24,26 +30,28 @@ const positiveId = (v: unknown): number | undefined => {
 /* eslint-disable perfectionist/sort-objects */
 export const Route = createFileRoute('/(authenticated)/class/$slug')({
   // ?draft=<id> continues a saved JD instead of starting from the envelope. ?jd=<id> is a shared
-  // link to one of the class's JDs: its preview opens, ready to work from.
-  validateSearch: (search: Record<string, unknown>): { draft?: number; jd?: number } => {
+  // link to one of the class's JDs: its preview opens, ready to work from. ?dept=<id> builds from a
+  // department template; a draft written from one reopens on it without it.
+  validateSearch: (search: Record<string, unknown>): ClassSearch => {
+    const dept = positiveId(search.dept);
     const draft = positiveId(search.draft);
     const jd = positiveId(search.jd);
-    return { ...(draft ? { draft } : {}), ...(jd ? { jd } : {}) };
+    return { ...(dept ? { dept } : {}), ...(draft ? { draft } : {}), ...(jd ? { jd } : {}) };
   },
-  loaderDeps: ({ search }) => ({ draft: search.draft }),
+  loaderDeps: ({ search }) => ({ dept: search.dept, draft: search.draft }),
   loader: async ({
     context,
     deps,
     params,
   }: {
     context: RouterContext;
-    deps: { draft?: number };
+    deps: { dept?: number; draft?: number };
     params: { slug: string };
   }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(classProfileQueryOptions(params.slug)),
-      deps.draft ? context.queryClient.ensureQueryData(savedJdQueryOptions(deps.draft)) : null,
-    ]);
+    const saved = deps.draft ? await context.queryClient.ensureQueryData(savedJdQueryOptions(deps.draft)) : null;
+    await context.queryClient.ensureQueryData(
+      classProfileQueryOptions(params.slug, templateOf(params.slug, deps.dept, saved))
+    );
   },
   component: ClassPage,
 });
@@ -74,14 +82,14 @@ const sourceBadge = (
 
 function ClassPage() {
   const { slug } = Route.useParams();
-  const { draft: draftId } = Route.useSearch();
+  const { dept, draft: draftId } = Route.useSearch();
   const { data: saved } = useQuery({ ...savedJdQueryOptions(draftId ?? 0), enabled: draftId != null });
   // Only a draft of THIS class resumes here; anything else starts fresh from the envelope.
   const draft =
     draftId != null && saved && saved.slug === slug
       ? { id: draftId, state: asDraftState(saved.draftState) }
       : null;
-  const { data: profile } = useClassProfile(slug);
+  const { data: profile } = useClassProfile(slug, templateOf(slug, dept, saved));
   const isAdmin = useIsAdmin();
   usePageTitle(profile ? `${profile.title} · Build a JD` : 'Build a JD');
 
@@ -90,14 +98,22 @@ function ClassPage() {
   }
 
   const envelope = profile.envelope;
-  const source = sourceBadge(profile.envelopeSource, profile.corpusSize);
+  const template = profile.departmentTemplate ?? null;
+  const source = template
+    ? { label: `${template.label} template · built from ${template.jdCount} job descriptions`, tone: 'teal' as const }
+    : sourceBadge(profile.envelopeSource, profile.corpusSize);
 
   return (
     <>
-      <PageHeader back={{ label: 'Back to start', to: '/' }} title={profile.title} />
+      <PageHeader
+        back={template ? { label: 'Back to Department JDs', to: '/departments' } : { label: 'Back to start', to: '/' }}
+        eyebrow={template ? `Department template · ${template.label}` : undefined}
+        title={profile.title}
+      />
 
       {envelope ? (
         <BuildFlow
+          departmentTemplateId={template?.id ?? null}
           draft={draft}
           envelope={{
             certs: envelope.requiredCertifications,
@@ -109,7 +125,7 @@ function ClassPage() {
             workEnvironment: envelope.workEnvironment,
             workExperience: envelope.workExperience,
           }}
-          key={draft ? `draft-${draft.id}` : 'fresh'}
+          key={`${draft ? `draft-${draft.id}` : 'fresh'}-${template?.id ?? 'class'}`}
           overview={<EnvelopeOverview isAdmin={isAdmin} profile={profile} source={source} />}
           role={{ cannotSupervise: profile.cannotSupervise ?? null, supervisory: profile.isSupervisory ?? false }}
           slug={profile.slug}
@@ -184,17 +200,27 @@ const EnvelopeOverview = ({
             Show what&apos;s outside this envelope
           </label>
         ) : null}
+        {profile.departmentTemplate ? (
+          // A department template's JDs are a few of the class's; the class's list stays with the class's template.
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Badge tone={source.tone}>{source.label}</Badge>
+            <Link className="text-base font-semibold text-primary hover:underline" params={{ slug: profile.slug }} to="/class/$slug">
+              Use the class&apos;s template instead
+            </Link>
+          </span>
+        ) : (
         <ArchivePicker
           label={source.label}
           onClose={() => {
             if (sharedJd != null) {
-              void navigate({ replace: true, search: (prev: { draft?: number; jd?: number }) => ({ ...prev, jd: undefined }) });
+              void navigate({ replace: true, search: (prev: ClassSearch) => ({ ...prev, jd: undefined }) });
             }
           }}
           openJd={sharedJd}
           slug={profile.slug}
           tone={source.tone}
         />
+        )}
       </div>
 
       {showStandard && profile.standard ? (

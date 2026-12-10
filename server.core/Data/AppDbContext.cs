@@ -40,6 +40,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
 
     // ---- envelopes
     public DbSet<JobEnvelope> JobEnvelopes => Set<JobEnvelope>();
+    public DbSet<DepartmentTemplate> DepartmentTemplates => Set<DepartmentTemplate>();
     public DbSet<EnvelopeResponsibility> EnvelopeResponsibilities => Set<EnvelopeResponsibility>();
     public DbSet<EnvelopeDuty> EnvelopeDuties => Set<EnvelopeDuty>();
     public DbSet<EnvelopeListItem> EnvelopeListItems => Set<EnvelopeListItem>();
@@ -404,6 +405,9 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
                 .HasForeignKey(x => x.ClassProfileId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.CreatedBy).WithMany()
                 .HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+            // A template removed or rebuilt away leaves its JDs on the class's own envelope.
+            e.HasOne(x => x.DepartmentTemplate).WithMany()
+                .HasForeignKey(x => x.DepartmentTemplateId).OnDelete(DeleteBehavior.SetNull);
 
             e.HasMany(x => x.KeyResponsibilities).WithOne(x => x.AuthoredJd)
                 .HasForeignKey(x => x.AuthoredJdId).OnDelete(DeleteBehavior.Cascade);
@@ -411,6 +415,15 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
                 .HasForeignKey(x => x.AuthoredJdId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(x => x.ComplianceEdits).WithOne(x => x.AuthoredJd)
                 .HasForeignKey(x => x.AuthoredJdId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<DepartmentTemplate>(e =>
+        {
+            e.Property(x => x.BusinessUnit).HasMaxLength(CodeLen);
+            e.Property(x => x.Department).HasMaxLength(TitleLen);
+            e.HasIndex(x => new { x.ClassProfileId, x.BusinessUnit, x.Department }).IsUnique();
+            e.HasOne(x => x.ClassProfile).WithMany()
+                .HasForeignKey(x => x.ClassProfileId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<AuthoredJdResponsibility>(e =>

@@ -20,9 +20,12 @@ public class ClassesController : ApiControllerBase
     private readonly IClassProfileRepository _profiles;
     private readonly IStandardsStore _standards;
     private readonly ITitleCodeService _titleCodes;
+    private readonly Server.Core.Data.AppDbContext _db;
 
-    public ClassesController(IClassProfileRepository profiles, IStandardsStore standards, ITitleCodeService titleCodes)
+    public ClassesController(
+        IClassProfileRepository profiles, IStandardsStore standards, ITitleCodeService titleCodes, Server.Core.Data.AppDbContext db)
     {
+        _db = db;
         _titleCodes = titleCodes;
         _profiles = profiles;
         _standards = standards;
@@ -57,13 +60,29 @@ public class ClassesController : ApiControllerBase
         return Ok(new { classes = summaries });
     }
 
+    /// <summary>
+    /// One class. <c>?dept={id}</c> reads it with that department template's envelope in place of
+    /// the class's own (<see cref="DepartmentTemplates"/>); every fixed attribute stays the class's.
+    /// </summary>
     [HttpGet("{slug}")]
-    public async Task<IActionResult> Get(string slug, CancellationToken ct)
+    public async Task<IActionResult> Get(string slug, [FromQuery] int? dept, CancellationToken ct)
     {
         var profile = await _profiles.GetBySlugAsync(slug, ct);
         if (profile is null)
         {
             return NotFound(new { message = $"No class found for “{slug}”." });
+        }
+
+        DepartmentTemplate? template = null;
+        if (dept != null)
+        {
+            template = await DepartmentTemplates.FindAsync(_db, profile, dept.Value, ct);
+            if (template is null)
+            {
+                return NotFound(new { message = "That department template no longer exists." });
+            }
+
+            DepartmentTemplates.Apply(profile, template);
         }
 
         // The standard travels with the profile because the two are read together everywhere.
@@ -75,7 +94,9 @@ public class ClassesController : ApiControllerBase
             .Where(c => c.Ready)
             .Select(c => (c.UcJobCode, c.Slug, c.Title)));
         var twins = Sites.TwinsOf(profile.Title, profile.UcJobCode, titles, classes);
-        return Ok(ClassProfileView.From(profile, index.For(profile.Title, profile.UcJobCode), twins, titles.FindByCode(profile.UcJobCode)?.Ct));
+        var view = ClassProfileView.From(profile, index.For(profile.Title, profile.UcJobCode), twins, titles.FindByCode(profile.UcJobCode)?.Ct);
+        view.DepartmentTemplate = template is null ? null : DepartmentTemplateWire.From(template);
+        return Ok(view);
     }
 
     [HttpGet("{slug}/coverage")]

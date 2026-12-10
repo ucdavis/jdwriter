@@ -129,6 +129,9 @@ export type ClassSummary = {
 
 export type ClassSummaryResponse = { classes: ClassSummary[] };
 
+/** A department template, as the build names it: its envelope stands in for the class's. */
+export type DepartmentTemplateInfo = { id: number; jdCount: number; label: string; unitName: string };
+
 export type ClassProfileResponse = SiteInfo & {
   /** The bargaining unit to show: the title's union suffix (SV, CX…), else the corpus consensus. */
   bargainingUnit?: string | null;
@@ -142,6 +145,8 @@ export type ClassProfileResponse = SiteInfo & {
   ctJobFunction: string;
   /** How much an author may reasonably add, in percent: 30 for senior and supervisory classes, else 10. */
   customizationTarget?: number;
+  /** Set when the envelope is a department template's (?dept=), not the class's own. */
+  departmentTemplate?: DepartmentTemplateInfo | null;
   envelope: JobEnvelope | null;
   envelopeSource: EnvelopeSource | null;
   flsaStatus: Distribution;
@@ -336,6 +341,8 @@ export type BuildRequest = {
   /** The saved JD this build session already wrote; re-assembling updates it. */
   authoredJdId?: number | null;
   department: string;
+  /** The department template being built from; every step reads its envelope. */
+  departmentTemplateId?: number | null;
   /** The build screen as left, so the JD can be reopened and continued. */
   draftState?: unknown;
   /** Standard items the author reworded, each with the wording it replaced: compared, not counted as new. */
@@ -1067,6 +1074,8 @@ export type SavedJd = AssembledJd & {
   canShare?: boolean;
   createdAt: string;
   createdBy: string | null;
+  /** The department template it was written from; reopening it opens the same template. */
+  departmentTemplateId?: number | null;
   /** The saved build screen, for "Continue editing"; null for JDs saved before drafts. */
   draftState: unknown;
   notes: string;
@@ -1173,3 +1182,45 @@ export type ApiKeyStatus = {
 
 /** 4xx bodies. The message is written for the user and is rendered verbatim. */
 export type ApiError = { message: string };
+
+// ---------------------------------------------------------------- department templates
+
+/** The "Department JDs" section: every department template, by unit (Med first), then department. */
+export type DepartmentTemplatesResponse = {
+  units: Array<{
+    businessUnit: string;
+    templates: Array<{
+      classTitle: string;
+      department: string;
+      id: number;
+      jdCount: number;
+      label: string;
+      slug: string;
+      ucJobCode: string;
+    }>;
+    unit: string;
+    unitName: string;
+  }>;
+};
+
+/** One department of one unit within one class, for the back end. */
+export type DepartmentGroup = {
+  businessUnit: string;
+  classProfileId: number;
+  classTitle: string;
+  /** Licenses most of its JDs require that the class's envelope doesn't list. */
+  commonLicenses: string[];
+  department: string;
+  jdCount: number;
+  label: string;
+  qualifies: boolean;
+  slug: string;
+  templateId: number | null;
+  templateJdCount: number | null;
+  templateUpdatedAt: string | null;
+  ucJobCode: string;
+  unit: string;
+  unitName: string;
+};
+
+export type DepartmentGroupsResponse = { groups: DepartmentGroup[]; minJds: number };

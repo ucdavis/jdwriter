@@ -164,6 +164,7 @@ try
     builder.Services.AddScoped<EnvelopeSynthesizer>();
     builder.Services.AddScoped<EnvelopeCoverageChecker>();
     builder.Services.AddScoped<IngestPipeline>();
+    builder.Services.AddScoped<DepartmentTemplates>();
     builder.Services.AddScoped<CorpusUploads>();
     builder.Services.AddScoped<ClassifySubmissions>();
     builder.Services.AddScoped<CorpusDocuments>();

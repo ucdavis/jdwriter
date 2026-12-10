@@ -114,6 +114,23 @@ public sealed class DistributionWire
 /// One class as the class, build, edit and standard screens read it — the POC's profile subset
 /// those screens use, with each consensus attribute under its own name.
 /// </summary>
+/// <summary>A department template, as the build screen names it.</summary>
+public sealed class DepartmentTemplateWire
+{
+    public int Id { get; set; }
+    public string Label { get; set; } = "";
+    public string UnitName { get; set; } = "";
+    public int JdCount { get; set; }
+
+    public static DepartmentTemplateWire From(DepartmentTemplate t) => new()
+    {
+        Id = t.Id,
+        Label = BusinessUnits.Label(t.BusinessUnit, t.Department),
+        UnitName = BusinessUnits.Name(t.BusinessUnit),
+        JdCount = t.JdCount,
+    };
+}
+
 public sealed class ClassProfileView
 {
     public string Slug { get; set; } = "";
@@ -125,6 +142,12 @@ public sealed class ClassProfileView
     public int CorpusSize { get; set; }
     public EnvelopeSource? EnvelopeSource { get; set; }
     public EnvelopeWire? Envelope { get; set; }
+
+    /// <summary>
+    /// Set when <see cref="Envelope"/> is a department template's (?dept=), not the class's own.
+    /// </summary>
+    public DepartmentTemplateWire? DepartmentTemplate { get; set; }
+
     public DistributionWire SalaryGrade { get; set; } = new();
     public DistributionWire FlsaStatus { get; set; } = new();
     public DistributionWire UnionCode { get; set; } = new();

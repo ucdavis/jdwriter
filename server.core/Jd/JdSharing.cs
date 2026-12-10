@@ -179,6 +179,7 @@ public static class JdSharing
             UnallocatedPct = a.UnallocatedPct,
             Notes = "",
             EnvelopeSource = a.EnvelopeSource,
+            DepartmentTemplateId = a.DepartmentTemplateId,
             DraftState = CleanDraftState(a.DraftState),
             InCorpus = false,
             CorpusNote = "Draft — not assembled yet, so not in the corpus.",
@@ -233,42 +234,6 @@ public static class JdSharing
             obj["notes"] = "";
         }
 
-        CleanStrings(root);
-        return root?.ToJsonString();
-    }
-
-    /// <summary>Cleans every string value in place; a node is never moved, only a string replaced.</summary>
-    private static void CleanStrings(JsonNode? node)
-    {
-        if (node is JsonObject obj)
-        {
-            foreach (var name in obj.Select(p => p.Key).ToList())
-            {
-                var child = obj[name];
-                if (child is JsonValue value && value.TryGetValue<string>(out var text))
-                {
-                    obj[name] = Clean(text);
-                }
-                else
-                {
-                    CleanStrings(child);
-                }
-            }
-        }
-        else if (node is JsonArray arr)
-        {
-            for (var i = 0; i < arr.Count; i++)
-            {
-                var child = arr[i];
-                if (child is JsonValue value && value.TryGetValue<string>(out var text))
-                {
-                    arr[i] = Clean(text);
-                }
-                else
-                {
-                    CleanStrings(child);
-                }
-            }
-        }
+        return JsonPersonalInfo.Remove(root).Json;
     }
 }

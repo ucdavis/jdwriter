@@ -62,6 +62,9 @@ public sealed class SavedJd
     /// <summary>Set while the author shares it by link (<see cref="JdSharing"/>). Shown to its author only.</summary>
     public Guid? ShareKey { get; set; }
 
+    /// <summary>The department template it was written from (reopen it with ?dept=), or null for the class's envelope.</summary>
+    public int? DepartmentTemplateId { get; set; }
+
     /// <summary>The caller wrote it and it is finished, so they may share it. Set per request.</summary>
     public bool CanShare { get; set; }
     public string? CreatedBy { get; set; }
@@ -97,9 +100,11 @@ public sealed class AuthoredJdStore
         int? userId,
         int? existingId,
         CancellationToken ct = default,
-        string? draftState = null)
+        string? draftState = null,
+        int? departmentTemplateId = null)
     {
         var fresh = assembled.ToEntity(profile.Id, userId, inputs, profile.EnvelopeSource);
+        fresh.DepartmentTemplateId = departmentTemplateId;
         fresh.DraftState = draftState;
         fresh.AssembledAt = DateTimeOffset.UtcNow;
         return await UpsertAsync(fresh, userId, existingId, ct);
@@ -116,7 +121,8 @@ public sealed class AuthoredJdStore
         int? userId,
         int? existingId,
         string? draftState,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        int? departmentTemplateId = null)
     {
         var asDrafted = new AssembledJd
         {
@@ -139,6 +145,7 @@ public sealed class AuthoredJdStore
         };
 
         var fresh = asDrafted.ToEntity(profile.Id, userId, inputs, profile.EnvelopeSource);
+        fresh.DepartmentTemplateId = departmentTemplateId;
         fresh.Status = AuthoredJdStatus.Draft;
         fresh.DraftState = draftState;
         fresh.AssembledAt = null;
@@ -191,6 +198,7 @@ public sealed class AuthoredJdStore
         existing.UnallocatedPct = fresh.UnallocatedPct;
         existing.Notes = fresh.Notes;
         existing.EnvelopeSource = fresh.EnvelopeSource;
+        existing.DepartmentTemplateId = fresh.DepartmentTemplateId;
         existing.DraftState = fresh.DraftState ?? existing.DraftState;
         existing.AssembledAt = fresh.AssembledAt;
         existing.InCorpus = fresh.InCorpus;
@@ -360,6 +368,7 @@ public sealed class AuthoredJdStore
             SummaryEdited = a.SummaryEdited,
             CreatedBy = a.CreatedBy?.DisplayName ?? a.CreatedBy?.LoginId,
             ShareKey = a.ShareKey,
+            DepartmentTemplateId = a.DepartmentTemplateId,
             CreatedAt = a.CreatedAt,
             UpdatedAt = a.UpdatedAt,
         };

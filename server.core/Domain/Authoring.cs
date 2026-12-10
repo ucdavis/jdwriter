@@ -48,6 +48,13 @@ public class AuthoredJd
     public Guid CorpusKey { get; set; } = Guid.NewGuid();
 
     /// <summary>
+    /// The department template it was written from (<see cref="DepartmentTemplate"/>), or null for the
+    /// class's own envelope. Reopening the draft opens the same template.
+    /// </summary>
+    public int? DepartmentTemplateId { get; set; }
+    public DepartmentTemplate? DepartmentTemplate { get; set; }
+
+    /// <summary>
     /// Set while the author shares this JD by link (<see cref="Jd.JdSharing"/>): any approved author
     /// who has the link may read it and start their own draft from it. Null when not shared. Not
     /// carried in an environment package — a link belongs to the environment it was made in.

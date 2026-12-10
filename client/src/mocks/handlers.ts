@@ -2,6 +2,8 @@ import profilesFixture from './profiles.json' with { type: 'json' };
 import { delay, http, HttpResponse } from 'msw';
 import type {
   ArchiveResponse,
+  DepartmentGroupsResponse,
+  DepartmentTemplatesResponse,
   AnalyticsReport,
   StandardsUploadResponse,
   SecurityStatus,
@@ -242,16 +244,27 @@ export const handlers = [
   // No archived JDs by default: the builder opens on the envelope with no picker.
   http.get('/api/classes/:slug/archive', () => HttpResponse.json<ArchiveResponse>({ jds: [] })),
 
-  http.get('/api/classes/:slug', ({ params }) => {
+  http.get('/api/classes/:slug', ({ params, request }) => {
     const profile = profileOf(String(params.slug));
     if (!profile) {
       return HttpResponse.json({ message: 'No such class.' }, { status: 404 });
     }
+    // ?dept=<id>: a department template's envelope in place of the class's (here, the class's own, renamed).
+    const dept = Number(new URL(request.url).searchParams.get('dept')) || null;
     return HttpResponse.json<ClassProfileResponse>({
       ...strip(profile),
+      departmentTemplate: dept
+        ? { id: dept, jdCount: 6, label: 'Med: Int Med Cardiology', unitName: 'UC Davis Health' }
+        : null,
       standard: profile.slug === STANDARD_SLUG ? sampleStandard : null,
     });
   }),
+
+  // No department templates by default; the Department JDs page shows its empty state.
+  http.get('/api/departments', () => HttpResponse.json<DepartmentTemplatesResponse>({ units: [] })),
+  http.get('/api/admin/department-templates', () =>
+    HttpResponse.json<DepartmentGroupsResponse>({ groups: [], minJds: 4 })
+  ),
 
   http.get('/api/classes/:slug/coverage', ({ params }) =>
     HttpResponse.json<CoverageReport | null>(

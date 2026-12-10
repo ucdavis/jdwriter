@@ -57,6 +57,13 @@ public sealed class BuildRequest
     /// </summary>
     public System.Text.Json.JsonElement? DraftState { get; set; }
 
+    /// <summary>
+    /// The department template being built from (<see cref="Server.Core.Domain.DepartmentTemplate"/>),
+    /// or null for the class's own envelope. Every step — check, assembly, draft — then reads the
+    /// template's envelope in place of the class's.
+    /// </summary>
+    public int? DepartmentTemplateId { get; set; }
+
     /// <summary>The draft state as text, or null when absent; throws when it is oversized.</summary>
     public string? DraftStateText()
     {
@@ -155,10 +162,10 @@ public class BuildController : ApiControllerBase
             return BadRequest(new { message = tooLarge });
         }
 
-        var profile = await _profiles.GetBySlugAsync(body.Slug, ct);
+        var (profile, missing) = await ProfileAsync(body, ct);
         if (profile is null)
         {
-            return NotFound(new { message = $"No class found for “{body.Slug}”." });
+            return missing!;
         }
 
         if (!_assembler.HasAdditions(Inputs(profile, body)))
@@ -180,7 +187,7 @@ public class BuildController : ApiControllerBase
         var others = await _profiles.GetDescriptorsAsync(body.Slug, ct);
         var inputs = Inputs(profile, body);
         var check = await _assembler.CheckEnvelopeAsync(profile, inputs, others, ct);
-        _checks.Remember(profile.Slug, inputs, check.Verdict);
+        _checks.Remember(CheckKey(body), inputs, check.Verdict);
         return Ok(check);
     }
 
@@ -198,10 +205,10 @@ public class BuildController : ApiControllerBase
             return BadRequest(new { message = tooLarge });
         }
 
-        var profile = await _profiles.GetBySlugAsync(body.Slug, ct);
+        var (profile, missing) = await ProfileAsync(body, ct);
         if (profile is null)
         {
-            return NotFound(new { message = $"No class found for “{body.Slug}”." });
+            return missing!;
         }
 
         if (!_llm.HasApiKey)
@@ -226,16 +233,17 @@ public class BuildController : ApiControllerBase
             return BadRequest(new { message = tooLarge });
         }
 
-        var profile = await _profiles.GetBySlugAsync(body.Slug, ct);
+        var (profile, missing) = await ProfileAsync(body, ct);
         if (profile is null)
         {
-            return NotFound(new { message = $"No class found for “{body.Slug}”." });
+            return missing!;
         }
 
         try
         {
             var id = await _saved.SaveDraftAsync(
-                Inputs(profile, body), profile, await User.IdAsync(_db, ct), body.AuthoredJdId, body.DraftStateText(), ct);
+                Inputs(profile, body), profile, await User.IdAsync(_db, ct), body.AuthoredJdId, body.DraftStateText(), ct,
+                body.DepartmentTemplateId);
             return Ok(new { authoredJdId = id });
         }
         catch (ArgumentException ex)
@@ -254,10 +262,10 @@ public class BuildController : ApiControllerBase
             return BadRequest(new { message = tooLarge });
         }
 
-        var profile = await _profiles.GetBySlugAsync(body.Slug, ct);
+        var (profile, missing) = await ProfileAsync(body, ct);
         if (profile is null)
         {
-            return NotFound(new { message = $"No class found for “{body.Slug}”." });
+            return missing!;
         }
 
         // A finished JD names its department: HR routes and files it by department. Drafts may be
@@ -302,7 +310,7 @@ public class BuildController : ApiControllerBase
         }
 
         assembled.AuthoredJdId = await _saved.SaveAsync(
-            assembled, inputs, profile, await User.IdAsync(_db, ct), body.AuthoredJdId, ct, draftState);
+            assembled, inputs, profile, await User.IdAsync(_db, ct), body.AuthoredJdId, ct, draftState, body.DepartmentTemplateId);
 
         // The verdict is the server's own. Nothing added: nothing for the check to judge. Otherwise
         // reuse the check step's verdict, or run the check if it is not to hand.
@@ -313,7 +321,7 @@ public class BuildController : ApiControllerBase
         }
         else
         {
-            verdict = _checks.Recall(profile.Slug, inputs)
+            verdict = _checks.Recall(CheckKey(body), inputs)
                       ?? (await _assembler.CheckEnvelopeAsync(
                           profile, inputs, await _profiles.GetDescriptorsAsync(profile.Slug, ct), ct)).Verdict;
         }
@@ -321,6 +329,37 @@ public class BuildController : ApiControllerBase
         await _saved.SyncCorpusAsync(assembled.AuthoredJdId.Value, assembled, inputs, profile, verdict, ct);
         return Ok(assembled);
     }
+
+    /// <summary>
+    /// The class the build is for, with the department template's envelope in its place when the
+    /// build names one. A template of another class, or one since removed, is refused rather than
+    /// quietly swapped for the class's envelope: the author's kept items were chosen from it.
+    /// </summary>
+    private async Task<(ClassProfile? Profile, IActionResult? Missing)> ProfileAsync(BuildRequest body, CancellationToken ct)
+    {
+        var profile = await _profiles.GetBySlugAsync(body.Slug, ct);
+        if (profile is null)
+        {
+            return (null, NotFound(new { message = $"No class found for “{body.Slug}”." }));
+        }
+
+        if (body.DepartmentTemplateId != null)
+        {
+            var template = await DepartmentTemplates.FindAsync(_db, profile, body.DepartmentTemplateId.Value, ct);
+            if (template is null)
+            {
+                return (null, NotFound(new { message = "That department template no longer exists. Reload the page to continue from the class's template." }));
+            }
+
+            DepartmentTemplates.Apply(profile, template);
+        }
+
+        return (profile, null);
+    }
+
+    /// <summary>A verdict is remembered per envelope: the class's, or one department template's.</summary>
+    private static string CheckKey(BuildRequest body) =>
+        body.DepartmentTemplateId == null ? body.Slug : $"{body.Slug}#department-{body.DepartmentTemplateId}";
 
     /// <summary>The build as submitted, with anything sent as "kept" that is not in the envelope declared as added.</summary>
     private static BuildInputs Inputs(ClassProfile profile, BuildRequest body) =>
