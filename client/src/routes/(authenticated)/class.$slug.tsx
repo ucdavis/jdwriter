@@ -14,14 +14,21 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import type { ClassProfileResponse, Distribution, EnvelopeSource } from '@/lib/contracts.ts';
 import type { RouterContext } from '@/main.tsx';
 
+const positiveId = (v: unknown): number | undefined => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
+
 // Route options must follow TanStack Router's order (search validation before loader deps
 // before the loader) for its type inference, which outranks alphabetical key sorting.
 /* eslint-disable perfectionist/sort-objects */
 export const Route = createFileRoute('/(authenticated)/class/$slug')({
-  // ?draft=<id> continues a saved JD instead of starting from the envelope.
-  validateSearch: (search: Record<string, unknown>): { draft?: number } => {
-    const draft = Number(search.draft);
-    return Number.isInteger(draft) && draft > 0 ? { draft } : {};
+  // ?draft=<id> continues a saved JD instead of starting from the envelope. ?jd=<id> is a shared
+  // link to one of the class's JDs: its preview opens, ready to work from.
+  validateSearch: (search: Record<string, unknown>): { draft?: number; jd?: number } => {
+    const draft = positiveId(search.draft);
+    const jd = positiveId(search.jd);
+    return { ...(draft ? { draft } : {}), ...(jd ? { jd } : {}) };
   },
   loaderDeps: ({ search }) => ({ draft: search.draft }),
   loader: async ({
@@ -132,6 +139,9 @@ const EnvelopeOverview = ({
   profile: ClassProfileResponse;
   source: ReturnType<typeof sourceBadge>;
 }) => {
+  // A shared link (?jd=<id>) opens that JD's preview; closing it drops the ?jd so a reload doesn't reopen it.
+  const { jd: sharedJd } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [showStandard, setShowStandard] = useState(false);
   const [showOutside, setShowOutside] = useState(false);
   const envelope = profile.envelope;
@@ -174,7 +184,17 @@ const EnvelopeOverview = ({
             Show what&apos;s outside this envelope
           </label>
         ) : null}
-        <ArchivePicker label={source.label} slug={profile.slug} tone={source.tone} />
+        <ArchivePicker
+          label={source.label}
+          onClose={() => {
+            if (sharedJd != null) {
+              void navigate({ replace: true, search: (prev: { draft?: number; jd?: number }) => ({ ...prev, jd: undefined }) });
+            }
+          }}
+          openJd={sharedJd}
+          slug={profile.slug}
+          tone={source.tone}
+        />
       </div>
 
       {showStandard && profile.standard ? (

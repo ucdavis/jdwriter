@@ -344,6 +344,9 @@ namespace server.core.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid?>("ShareKey")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -384,6 +387,10 @@ namespace server.core.Migrations
                     b.HasIndex("ClassProfileId");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ShareKey")
+                        .IsUnique()
+                        .HasFilter("[ShareKey] IS NOT NULL");
 
                     b.ToTable("AuthoredJds");
                 });

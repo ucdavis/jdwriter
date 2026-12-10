@@ -587,6 +587,7 @@ export const handlers = [
       createdBy: 'Mock Admin',
       draftState: body.draftState ?? null,
       notes: body.notes,
+      shareKey: null,
       updatedAt: new Date().toISOString(),
     };
     savedJds = [...savedJds.filter((j) => j.authoredJdId !== authoredJdId), saved];

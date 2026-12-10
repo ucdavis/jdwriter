@@ -55,7 +55,16 @@ public class JdsController : ApiControllerBase
             return NotFound(new { message = "That job description was not found." });
         }
 
-        return Ok(found.Value.Jd);
+        var jd = found.Value.Jd;
+        var mine = found.Value.OwnerId != null && found.Value.OwnerId == await User.IdAsync(_db, ct);
+        if (!mine)
+        {
+            // Whether and how an author shares is theirs alone; an admin reading it sees neither.
+            jd.ShareKey = null;
+        }
+
+        jd.CanShare = mine && JdSharing.CanShare(jd.Status, jd.Assembled, jd.DraftState != null);
+        return Ok(jd);
     }
 
     /// <summary>
@@ -135,6 +144,49 @@ public class JdsController : ApiControllerBase
         var me = await User.IdAsync(_db, ct);
         return me != null && ownerId == me;
     }
+
+    /// <summary>
+    /// Share one of your finished JDs by link (<see cref="JdSharing"/>). Anyone else's JD — admins'
+    /// included — reads as not found: only its author decides to share it.
+    /// </summary>
+    [HttpPost("{id:int}/share")]
+    public async Task<IActionResult> Share(int id, CancellationToken ct)
+    {
+        var (outcome, key) = await JdSharing.ShareAsync(_db, id, await User.IdAsync(_db, ct), ct);
+        return outcome switch
+        {
+            ShareOutcome.Shared => Ok(new { shareKey = key }),
+            ShareOutcome.NotFinished => BadRequest(new { message = "Only a finished JD can be shared. Finish it first, then share it." }),
+            _ => NotFound(new { message = "That job description was not found." }),
+        };
+    }
+
+    /// <summary>Stop sharing one of your JDs: its link stops working.</summary>
+    [HttpDelete("{id:int}/share")]
+    public async Task<IActionResult> StopSharing(int id, CancellationToken ct) =>
+        await JdSharing.StopAsync(_db, id, await User.IdAsync(_db, ct), ct)
+            ? Ok(new { ok = true })
+            : NotFound(new { message = "That job description was not found." });
+
+    /// <summary>A JD someone shared with you: its text, to read and work from.</summary>
+    [HttpGet("shared/{key:guid}")]
+    public async Task<IActionResult> Shared(Guid key, CancellationToken ct)
+    {
+        var preview = await JdSharing.PreviewAsync(_db, key, ct);
+        return preview == null ? NotFound(new { message = SharedGone }) : Ok(preview);
+    }
+
+    /// <summary>Work from a shared JD: a copy saved as your own draft, to open at /class/{slug}?draft={id}.</summary>
+    [HttpPost("shared/{key:guid}/copy")]
+    public async Task<IActionResult> CopyShared(Guid key, CancellationToken ct)
+    {
+        var copy = await JdSharing.CopyAsync(_db, key, await User.IdAsync(_db, ct), ct);
+        return copy == null
+            ? NotFound(new { message = SharedGone })
+            : Ok(new { authoredJdId = copy.Value.Id, slug = copy.Value.Slug });
+    }
+
+    private const string SharedGone = "This link no longer works — the JD's author may have stopped sharing it.";
 
     /// <summary>JDWriter's absolute root as this request reached it, mount point included.</summary>
     private string AppBaseUrl() => $"{Request.Scheme}://{Request.Host}{Request.PathBase}";

@@ -4,7 +4,7 @@ import type { ArchivedJd, SavedJd } from '@/lib/contracts.ts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const SLUG = '009605-lab-ast-1';
 
@@ -12,20 +12,20 @@ const SLUG = '009605-lab-ast-1';
 const archived: ArchivedJd[] = [
   {
     department: 'Plant Sciences',
+    id: 1,
     origin: 'export',
     responsibilities: [
       { duties: ['Waters the tomato trials daily.', 'Logs greenhouse temperatures.'], functionName: 'Plant care', pct: 70 },
       { duties: ['Orders potting supplies.'], functionName: 'Supplies', pct: 30 },
     ],
-    sourceFile: 'Lab Ast 1 (00000001)_[0001]_Job Description.html',
     summary: 'Runs the teaching greenhouse.',
     workingTitle: 'Greenhouse Assistant',
   },
   {
     department: 'Entomology',
+    id: 2,
     origin: 'imported',
     responsibilities: [{ duties: ['Rears insect colonies.'], functionName: 'Colonies', pct: 100 }],
-    sourceFile: 'import/abc',
     summary: 'Maintains insect colonies.',
     workingTitle: 'Insectary Assistant',
   },
@@ -84,6 +84,7 @@ const draft = (): SavedJd => ({
   },
   notes: '',
   salaryGrade: null,
+  shareKey: null,
   slug: SLUG,
   status: 'draft',
   title: 'Lab Ast 1',
@@ -163,11 +164,11 @@ describe('working from one of the JDs the class was built from', () => {
 
   it('works from the chosen JD: a draft with its duties and summary opens in the builder', async () => {
     const user = userEvent.setup();
-    let sent: { sourceFile: string } | null = null;
+    let sent: { id: number } | null = null;
     withArchive();
     testServer.use(
       http.post(`/api/classes/${SLUG}/archive/start`, async ({ request }) => {
-        sent = (await request.json()) as { sourceFile: string };
+        sent = (await request.json()) as { id: number };
         return HttpResponse.json({
           authoredJdId: 91,
           carriedDuties: 1,
@@ -188,7 +189,7 @@ describe('working from one of the JDs the class was built from', () => {
     await user.click(screen.getByRole('button', { name: 'Work from this JD' }));
 
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Job summary' })).toHaveValue('Runs the teaching greenhouse.'));
-    expect(sent).toEqual({ sourceFile: 'Lab Ast 1 (00000001)_[0001]_Job Description.html' });
+    expect(sent).toEqual({ id: 1 });
     expect(screen.getByDisplayValue('Waters the tomato trials daily.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -209,5 +210,28 @@ describe('working from one of the JDs the class was built from', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('no AI provider is configured');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('opens a shared link on that JD’s preview, and copies a JD’s link to share', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    withArchive();
+    renderRoute({ initialPath: `/class/${SLUG}?jd=2` });
+
+    const preview = await screen.findByTestId('archive-preview');
+    expect(screen.getByRole('heading', { name: 'Insectary Assistant' })).toBeInTheDocument();
+    expect(preview).toHaveTextContent('Rears insect colonies.');
+
+    await user.click(screen.getByRole('button', { name: 'Copy link to share' }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/class/${SLUG}?jd=2`);
+    expect(screen.getByText('Link copied.')).toBeInTheDocument();
+  });
+
+  it('opens the list when a shared link names a JD the class doesn’t have', async () => {
+    withArchive();
+    renderRoute({ initialPath: `/class/${SLUG}?jd=999` });
+
+    expect(await screen.findByTestId('archive-list')).toBeInTheDocument();
   });
 });

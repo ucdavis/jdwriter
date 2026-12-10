@@ -16,8 +16,9 @@ namespace Server.Controllers;
 /// model only places the JD's work in the class's functions, its specific duties come over word for
 /// word, and the draft then goes through the normal check.
 ///
-/// A JD is named by its working title, never by a position number; it is addressed by the corpus's
-/// own key, as everywhere else.
+/// A JD is named by its working title, never by a position number, and addressed by its record id:
+/// an HRTMS file name embeds position numbers, so it never reaches an author's browser or a shared
+/// link (/class/{slug}?jd={id}, decided 2026-12-10).
 /// </summary>
 [ApiController]
 [Route("api/classes/{slug}/archive")]
@@ -49,7 +50,7 @@ public class ArchiveController : ApiControllerBase
 
     public sealed class StartRequest
     {
-        public string SourceFile { get; set; } = "";
+        public int Id { get; set; }
     }
 
     /// <summary>
@@ -72,7 +73,7 @@ public class ArchiveController : ApiControllerBase
                 .OrderBy(j => j.WorkingTitle.Length > 0 ? j.WorkingTitle : j.UcJobTitle, StringComparer.OrdinalIgnoreCase)
                 .Select(j => new
                 {
-                    j.SourceFile,
+                    j.Id,
                     WorkingTitle = j.WorkingTitle.Length > 0 ? j.WorkingTitle : ProfileAggregator.Titleize(j.UcJobTitle),
                     Department = j.DepartmentName,
                     Origin = j.Origin.ToString().ToLowerInvariant(),
@@ -102,7 +103,7 @@ public class ArchiveController : ApiControllerBase
         }
 
         var jds = await _profiles.GetJobDescriptionsAsync(profile.UcJobCode, ct);
-        var source = jds.FirstOrDefault(j => j.SourceFile == body.SourceFile);
+        var source = jds.FirstOrDefault(j => j.Id == body.Id);
         if (source is null)
         {
             return NotFound(new { message = "That job description is not in this class." });

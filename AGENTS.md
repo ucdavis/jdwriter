@@ -106,6 +106,12 @@ is kept as its cleaned text. Authored JDs in progress and the official standards
 Data stored earlier is cleaned only from Back end → Settings → Personal details, previewed first,
 never at startup (it edits kept originals in place, which can't be undone).
 
+**Sharing a JD by link** (decided 2026-12-10). A JD in a class's list is linked as
+`/class/{slug}?jd={id}` — by record id, never its file name (HRTMS file names embed position
+numbers, so they never reach an author's browser). An author's own finished JD is shared only by its
+author (`JdSharing`): a random key they can revoke; the reader sees its cleaned text, never the
+author, notes to HR or audit trail, and working from it copies it as the reader's own draft.
+
 **Problem reports** (decided 2026-10-28): CRU hosts JDWriter and carries its Azure costs, but not
 its support. The footer's "Report a problem" goes to the app's own admins (Back end → Reports), never
 to CRU's help desk. Reports — kind, message, page path (no query string), browser, sender — live in

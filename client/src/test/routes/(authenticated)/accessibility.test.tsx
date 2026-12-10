@@ -14,17 +14,17 @@ const SLUG = '009605-lab-ast-1';
 const archived: ArchivedJd[] = [
   {
     department: 'Plant Sciences',
+    id: 1,
     origin: 'export',
     responsibilities: [{ duties: ['Waters the tomato trials daily.'], functionName: 'Plant care', pct: 100 }],
-    sourceFile: 'a',
     summary: 'Runs the teaching greenhouse.',
     workingTitle: 'Greenhouse Assistant',
   },
   {
     department: 'Entomology',
+    id: 2,
     origin: 'imported',
     responsibilities: [{ duties: ['Rears insect colonies.'], functionName: 'Colonies', pct: 100 }],
-    sourceFile: 'b',
     summary: 'Maintains insect colonies.',
     workingTitle: 'Insectary Assistant',
   },

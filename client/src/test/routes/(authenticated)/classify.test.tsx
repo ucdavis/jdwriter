@@ -270,6 +270,7 @@ const draft = (slug: string): SavedJd => ({
   },
   notes: '',
   salaryGrade: null,
+  shareKey: null,
   slug,
   status: 'draft',
   title: 'Recommended Class',

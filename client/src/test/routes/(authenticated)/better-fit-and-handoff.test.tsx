@@ -130,6 +130,7 @@ const savedJd = (over: Partial<SavedJd> = {}): SavedJd => ({
   },
   notes: '',
   salaryGrade: null,
+  shareKey: null,
   slug: '009605-lab-ast-1',
   status: 'ready',
   title: 'Lab Ast 1',

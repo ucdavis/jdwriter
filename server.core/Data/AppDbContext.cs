@@ -397,6 +397,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             e.Property(x => x.FlsaStatus).HasMaxLength(60);
             e.Property(x => x.BargainingUnit).HasMaxLength(120);
             e.HasIndex(x => x.ClassProfileId);
+            e.HasIndex(x => x.ShareKey).IsUnique().HasFilter("[ShareKey] IS NOT NULL");
 
             // A profile must not be deletable out from under a finished JD.
             e.HasOne(x => x.ClassProfile).WithMany()

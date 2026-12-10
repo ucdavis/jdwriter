@@ -47,6 +47,13 @@ public class AuthoredJd
     /// </summary>
     public Guid CorpusKey { get; set; } = Guid.NewGuid();
 
+    /// <summary>
+    /// Set while the author shares this JD by link (<see cref="Jd.JdSharing"/>): any approved author
+    /// who has the link may read it and start their own draft from it. Null when not shared. Not
+    /// carried in an environment package — a link belongs to the environment it was made in.
+    /// </summary>
+    public Guid? ShareKey { get; set; }
+
     /// <summary>Ready only when the time is fully allocated. See <see cref="AuthoredJdStatus"/>.</summary>
     public AuthoredJdStatus Status { get; set; }
 

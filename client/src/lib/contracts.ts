@@ -512,10 +512,10 @@ export type FitRewriteRequest = { slug: string; sourceFile: string; targetSlug?:
 /** One of a class's archived JDs, as an author may see it: named by working title, no position numbers. */
 export type ArchivedJd = {
   department: string;
+  /** Its record id: to start from, and in a shared link (/class/{slug}?jd={id}). */
+  id: number;
   origin: 'authored' | 'classify' | 'export' | 'imported';
   responsibilities: Array<{ duties: string[]; functionName: string; pct: number | null }>;
-  /** The corpus's own key for it, to start from. */
-  sourceFile: string;
   summary: string;
   workingTitle: string;
 };
@@ -1063,12 +1063,28 @@ export type SavedJd = AssembledJd & {
   /** False for a draft saved before it was ever assembled. */
   assembled: boolean;
   authorAdditions: string[];
+  /** The caller wrote it and it is finished, so they may share it by link. */
+  canShare?: boolean;
   createdAt: string;
   createdBy: string | null;
   /** The saved build screen, for "Continue editing"; null for JDs saved before drafts. */
   draftState: unknown;
   notes: string;
+  /** Set while its author shares it by link (/shared/{shareKey}); null otherwise, and to anyone else. */
+  shareKey: null | string;
   updatedAt: string;
+};
+
+/** A JD someone shared by link: its text only, never its author or notes. */
+export type SharedJdPreview = {
+  classTitle: string;
+  department: string;
+  responsibilities: Array<{ duties: string[]; functionName: string; pct: number }>;
+  sections: Array<{ items: string[]; label: string }>;
+  slug: string;
+  summary: string;
+  ucJobCode: string;
+  workingTitle: string;
 };
 
 // ---------------------------------------------------------------- analytics
