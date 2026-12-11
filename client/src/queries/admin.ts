@@ -34,6 +34,7 @@ import type {
   JobsScope,
   StandardDraft,
   StandardMatchReview,
+  UnionSuccessorReview,
   PersonalInfoPlan,
   RetirementResult,
   StandardsIngestResponse,
@@ -595,5 +596,41 @@ export const useRemoveDepartmentTemplate = () => {
         queryClient.invalidateQueries({ queryKey: ['admin', 'department-templates'] }),
         queryClient.invalidateQueries({ queryKey: ['classes'] }),
       ]),
+  });
+};
+
+// ---------------------------------------------------------------- union successors
+
+export const unionSuccessorsQueryOptions = () => ({
+  queryFn: () => fetchJson<UnionSuccessorReview>('/api/admin/union-successors'),
+  queryKey: ['admin', 'union-successors'] as const,
+});
+
+/** Classes a union code may have replaced: the same job spelled two ways, or JDs naming a union. */
+export const useUnionSuccessors = () => useQuery(unionSuccessorsQueryOptions());
+
+/** A decided pair changes what is superseded: the review, the class list and the retire preview. */
+const refreshAfterSuccessor = (queryClient: ReturnType<typeof useQueryClient>) => {
+  void queryClient.invalidateQueries({ queryKey: ['admin', 'union-successors'] });
+  void queryClient.invalidateQueries({ queryKey: ['admin', 'jobs'] });
+  void queryClient.invalidateQueries({ queryKey: ['classes'] });
+};
+
+/** Confirm (`match`) or reject a union code as a class's successor; an empty `toCode` dismisses the class. */
+export const useDecideUnionSuccessor = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { fromCode: string; match: boolean; toCode: string }) =>
+      fetchJson<unknown>('/api/admin/union-successors', { body: JSON.stringify(body), method: 'POST' }),
+    onSuccess: () => refreshAfterSuccessor(queryClient),
+  });
+};
+
+export const useUndoUnionSuccessor = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { fromCode: string; toCode: string }) =>
+      fetchJson<unknown>('/api/admin/union-successors/undo', { body: JSON.stringify(body), method: 'POST' }),
+    onSuccess: () => refreshAfterSuccessor(queryClient),
   });
 };

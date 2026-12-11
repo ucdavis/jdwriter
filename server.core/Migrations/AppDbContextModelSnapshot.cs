@@ -2125,6 +2125,43 @@ namespace server.core.Migrations
                     b.ToTable("TitleCodes");
                 });
 
+            modelBuilder.Entity("Server.Core.Domain.UnionSuccessorDecision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("DecidedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("FromCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsMatch")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ToCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DecidedByUserId");
+
+                    b.HasIndex("FromCode", "ToCode")
+                        .IsUnique();
+
+                    b.ToTable("UnionSuccessorDecisions");
+                });
+
             modelBuilder.Entity("Server.Core.Domain.AccessGrant", b =>
                 {
                     b.HasOne("Server.Core.Domain.AppUser", "GrantedBy")
@@ -2587,6 +2624,16 @@ namespace server.core.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("UploadedBy");
+                });
+
+            modelBuilder.Entity("Server.Core.Domain.UnionSuccessorDecision", b =>
+                {
+                    b.HasOne("Server.Core.Domain.AppUser", "DecidedBy")
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DecidedBy");
                 });
 
             modelBuilder.Entity("Server.Core.Domain.AuthoredJd", b =>

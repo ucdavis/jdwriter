@@ -25,6 +25,7 @@ public class EnvironmentPackageExportTests
         db.CodeActiveOverrides.Add(new CodeActiveOverride { UcJobCode = "009605", IsActive = false, DecidedBy = user, DecidedAt = DateTimeOffset.UtcNow });
         db.JobStandards.Add(new JobStandard { LongTitle = "Laboratory Assistant 1", Items = [new JobStandardItem { Text = "Duty one." }] });
         db.StandardMatchDecisions.Add(new StandardMatchDecision { StandardTitle = "Laboratory Assistant 1", UcJobCode = "009605", IsMatch = true, DecidedBy = user });
+        db.UnionSuccessorDecisions.Add(new UnionSuccessorDecision { FromCode = "005726", ToCode = "004464", IsMatch = true, DecidedBy = user, DecidedAt = DateTimeOffset.UtcNow });
         db.CorpusUploads.AddRange(
             new CorpusUpload { FileName = "a.docx", Sha256 = new string('a', 64), Content = [1, 2, 3], Status = CorpusUploadStatus.Filed, UploadedBy = user },
             new CorpusUpload { FileName = "bad.docx", Sha256 = new string('b', 64), Content = [9], Status = CorpusUploadStatus.Failed });
@@ -77,6 +78,7 @@ public class EnvironmentPackageExportTests
         json["jobDescriptions"]![0]!["responsibilities"]![0]!["duties"]!.AsArray().Should().HaveCount(2);
         json["standards"]![0]!["items"]!.AsArray().Should().HaveCount(1);
         json["standardMatches"]!.AsArray().Should().HaveCount(1);
+        json["unionSuccessors"]![0]!["toCode"]!.GetValue<string>().Should().Be("004464");
         json["activeCodes"]![0]!["isActive"]!.GetValue<bool>().Should().BeFalse();
     }
 

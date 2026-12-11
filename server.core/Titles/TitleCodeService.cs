@@ -50,12 +50,18 @@ public class TitleCodeService : ITitleCodeService
         var overrides = await _db.CodeActiveOverrides.AsNoTracking()
             .Select(o => new { o.UcJobCode, o.IsActive, o.DecidedAt })
             .ToListAsync(ct);
+        var successors = await _db.UnionSuccessorDecisions.AsNoTracking()
+            .Where(d => d.IsMatch)
+            .OrderBy(d => d.Id)
+            .Select(d => new { d.FromCode, d.ToCode })
+            .ToListAsync(ct);
         var ctCount = await _db.CtTitles.CountAsync(ct);
         var ctAt = ctCount == 0 ? DateTimeOffset.MinValue : await _db.CtTitles.MaxAsync(t => t.ImportedAt, ct);
-        // Overrides are changed in place, so their stamp is their content, not a count.
+        // Overrides and confirmed union successors are changed in place, so their stamp is their content, not a count.
         var stamp = $"{count}:{maxId}:ct{ctCount}@{ctAt.UtcTicks}:" + string.Join(",", overrides
             .OrderBy(o => o.UcJobCode, StringComparer.Ordinal)
-            .Select(o => $"{o.UcJobCode}={o.IsActive}@{o.DecidedAt.UtcTicks}"));
+            .Select(o => $"{o.UcJobCode}={o.IsActive}@{o.DecidedAt.UtcTicks}"))
+            + ":" + string.Join(",", successors.Select(d => $"{d.FromCode}>{d.ToCode}"));
 
         if (_cache.TryGetValue(CacheKey, out CachedIndex? cached)
             && cached is not null
@@ -75,7 +81,7 @@ public class TitleCodeService : ITitleCodeService
                 : null;
         }
 
-        var index = new TitleCodeIndex(rows);
+        var index = new TitleCodeIndex(rows, successors.Select(d => (d.FromCode, d.ToCode)));
 
         // No expiry: the reference changes only on an explicit import, and the stamp above
         // already forces a reload when it does. Size is bounded — roughly 3,500 rows.

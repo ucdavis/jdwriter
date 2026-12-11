@@ -83,6 +83,7 @@ public class PackageImportTests
     {
         db.TitleCodes.AddRange(Tc("009605", "LAB AST 1"), Tc("004724", "FARM LABORER"));
         db.CodeActiveOverrides.Add(new CodeActiveOverride { UcJobCode = "004724", IsActive = false, DecidedAt = Then });
+        db.UnionSuccessorDecisions.Add(new UnionSuccessorDecision { FromCode = "009605", ToCode = "004999", IsMatch = true, DecidedAt = Then });
         db.JobStandards.Add(new JobStandard { LongTitle = "Laboratory Assistant 1", Code = "009605", Items = [new JobStandardItem { Kind = StandardItemKind.KeyResponsibility, Text = "Duty." }] });
         db.StandardMatchDecisions.Add(new StandardMatchDecision { StandardTitle = "Laboratory Assistant 1", UcJobCode = "009605", IsMatch = true, DecidedAt = Then });
         db.ComplianceRules.Add(new ComplianceRule { Key = "or-equivalent", Pattern = "degree", Replacement = "degree or equivalent", Reason = "House rule." });
