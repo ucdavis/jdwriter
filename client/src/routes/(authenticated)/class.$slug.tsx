@@ -106,7 +106,7 @@ function ClassPage() {
   return (
     <>
       <PageHeader
-        back={template ? { label: 'Back to Department JDs', to: '/departments' } : { label: 'Back to start', to: '/' }}
+        back={{ label: 'Back to start', to: '/' }}
         eyebrow={template ? `Department template · ${template.label}` : undefined}
         title={profile.title}
       />
@@ -223,6 +223,8 @@ const EnvelopeOverview = ({
         )}
       </div>
 
+      <DepartmentTemplates profile={profile} />
+
       {showStandard && profile.standard ? (
         <div className="mt-4">
           <StandardDetail standard={profile.standard} />
@@ -255,6 +257,61 @@ const EnvelopeOverview = ({
         </div>
       ) : null}
     </Card>
+  );
+};
+
+/**
+ * The class's department templates (decided 2026-12-10): its envelope built only from one
+ * department's JDs, with what that department always requires — a specialty's licenses — already
+ * in it. Offered here, by unit (Med first), below how many JDs the envelope was built from; the one
+ * being built from is marked, and the class's own template is a link away.
+ */
+const DepartmentTemplates = ({ profile }: { profile: ClassProfileResponse }) => {
+  const templates = profile.departmentTemplates ?? [];
+  if (templates.length === 0) {
+    return null;
+  }
+
+  const current = profile.departmentTemplate?.id ?? null;
+  const units = [...new Set(templates.map((t) => t.unitName))];
+
+  return (
+    <div className="mt-4 border-t border-base-300 pt-4" data-testid="department-templates">
+      <Eyebrow>Department templates</Eyebrow>
+      <p className="mt-1 text-base text-base-content/70">
+        Built only from one department&apos;s job descriptions, so what it always requires — its licenses, for
+        one — is already there. Pick yours if it&apos;s listed.
+      </p>
+      <ul className="mt-2 space-y-1">
+        {units.map((unit) => (
+          <li className="text-base" key={unit}>
+            <span className="font-semibold">{unit}:</span>{' '}
+            {templates
+              .filter((t) => t.unitName === unit)
+              .map((t, i) => (
+                <span key={t.id}>
+                  {i > 0 ? ' · ' : ''}
+                  {t.id === current ? (
+                    <span aria-current="page" className="font-semibold">
+                      {t.label} ({t.jdCount} JDs)
+                    </span>
+                  ) : (
+                    <Link
+                      className="font-semibold text-primary hover:underline"
+                      params={{ slug: profile.slug }}
+                      search={{ dept: t.id }}
+                      to="/class/$slug"
+                    >
+                      {t.label}
+                    </Link>
+                  )}
+                  {t.id === current ? null : <span className="text-base-content/70"> ({t.jdCount} JDs)</span>}
+                </span>
+              ))}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };
 

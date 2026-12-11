@@ -7,48 +7,6 @@ using Server.Helpers;
 namespace Server.Controllers;
 
 /// <summary>
-/// Department templates for authors (decided 2026-12-10): the "Department JDs" section lists every
-/// one built, by unit — Med first — then department, each opening the build at
-/// /class/{slug}?dept={id}.
-/// </summary>
-[ApiController]
-[Route("api/departments")]
-[Authorize(Roles = AppRoles.Author)]
-public class DepartmentsController : ApiControllerBase
-{
-    private readonly DepartmentTemplates _templates;
-
-    public DepartmentsController(DepartmentTemplates templates) => _templates = templates;
-
-    [HttpGet]
-    public async Task<IActionResult> List(CancellationToken ct)
-    {
-        var built = (await _templates.GroupsAsync(ct)).Where(g => g.TemplateId != null);
-        return Ok(new
-        {
-            units = built
-                .GroupBy(g => g.BusinessUnit)
-                .Select(u => new
-                {
-                    BusinessUnit = u.Key,
-                    Unit = BusinessUnits.Short(u.Key),
-                    UnitName = BusinessUnits.Name(u.Key),
-                    Templates = u.Select(g => new
-                    {
-                        Id = g.TemplateId,
-                        g.Department,
-                        g.Label,
-                        g.Slug,
-                        g.ClassTitle,
-                        g.UcJobCode,
-                        JdCount = g.TemplateJdCount,
-                    }),
-                }),
-        });
-    }
-}
-
-/// <summary>
 /// Department templates for admins: which groups qualify (more than three JDs of one department of
 /// one unit in a class), and building, rebuilding or removing a template. Building is several model
 /// calls, so it is one group at a time, on request.

@@ -68,12 +68,6 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           </Link>
           <Link
             className="whitespace-nowrap text-base font-semibold text-white/75 hover:text-ucd-gold"
-            to="/departments"
-          >
-            Department JDs
-          </Link>
-          <Link
-            className="whitespace-nowrap text-base font-semibold text-white/75 hover:text-ucd-gold"
             to="/jds"
           >
             My JDs

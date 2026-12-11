@@ -86,6 +86,36 @@ public class DepartmentTemplatesTests
     }
 
     [Fact]
+    public async Task A_department_that_names_its_unit_is_grouped_under_it()
+    {
+        // As UCPath writes Health's: the unit at the head of the department, the business unit campus.
+        var (db, profile) = await Seed(
+        [
+            .. Enumerable.Range(0, 3).Select(_ => Jd("DVCMP", "MED: INT MED CARDIOLOGY")),
+            Jd("DVCMP", "MED:Int Med Cardiology"),
+            .. Enumerable.Range(0, 4).Select(_ => Jd("DVCMP", "PLANT SCIENCES")),
+        ]);
+        var service = Service(db);
+
+        var groups = await service.GroupsAsync();
+
+        groups.Select(g => (g.Label, g.UnitName, g.JdCount)).Should().Equal(
+            ("Med: Int Med Cardiology", "UC Davis Health", 4),
+            ("Cmp: Plant Sciences", "Campus", 4));
+
+        var template = await service.BuildAsync(profile.Id, groups[0].BusinessUnit, groups[0].Department);
+        (template.BusinessUnit, template.Department, template.JdCount).Should().Be(("DVMED", "Int Med Cardiology", 4));
+        (await service.GroupsAsync())[0].TemplateId.Should().Be(template.Id);
+    }
+
+    [Theory]
+    [InlineData("DVCMP", "MED: INT MED CARDIOLOGY", "DVMED", "INT MED CARDIOLOGY")]
+    [InlineData("DVCMP", "PLANT SCIENCES", "DVCMP", "PLANT SCIENCES")]
+    [InlineData("", "Plant Sciences", "", "Plant Sciences")]
+    public void A_unit_named_at_the_head_of_a_department_wins(string unit, string department, string expectedUnit, string expectedDepartment) =>
+        DepartmentTemplates.Split(unit, department).Should().Be((expectedUnit, expectedDepartment));
+
+    [Fact]
     public async Task The_same_department_in_two_units_is_two_groups()
     {
         var (db, _) = await Seed([.. Cardiology("DVMED", 4), .. Cardiology("DVCMP", 4)]);

@@ -61,8 +61,9 @@ public class ClassesController : ApiControllerBase
     }
 
     /// <summary>
-    /// One class. <c>?dept={id}</c> reads it with that department template's envelope in place of
-    /// the class's own (<see cref="DepartmentTemplates"/>); every fixed attribute stays the class's.
+    /// One class, with the department templates it offers. <c>?dept={id}</c> reads it with that
+    /// template's envelope in place of the class's own (<see cref="DepartmentTemplates"/>); every
+    /// fixed attribute stays the class's.
     /// </summary>
     [HttpGet("{slug}")]
     public async Task<IActionResult> Get(string slug, [FromQuery] int? dept, CancellationToken ct)
@@ -96,6 +97,7 @@ public class ClassesController : ApiControllerBase
         var twins = Sites.TwinsOf(profile.Title, profile.UcJobCode, titles, classes);
         var view = ClassProfileView.From(profile, index.For(profile.Title, profile.UcJobCode), twins, titles.FindByCode(profile.UcJobCode)?.Ct);
         view.DepartmentTemplate = template is null ? null : DepartmentTemplateWire.From(template);
+        view.DepartmentTemplates = await DepartmentTemplates.ForClassAsync(_db, profile.Id, ct);
         return Ok(view);
     }
 

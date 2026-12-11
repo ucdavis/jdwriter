@@ -581,7 +581,6 @@ export const useBuildDepartmentTemplate = () => {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin', 'department-templates'] }),
-        queryClient.invalidateQueries({ queryKey: ['department-templates'] }),
         queryClient.invalidateQueries({ queryKey: ['classes'] }),
       ]),
   });
@@ -594,7 +593,6 @@ export const useRemoveDepartmentTemplate = () => {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin', 'department-templates'] }),
-        queryClient.invalidateQueries({ queryKey: ['department-templates'] }),
         queryClient.invalidateQueries({ queryKey: ['classes'] }),
       ]),
   });

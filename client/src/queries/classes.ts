@@ -4,7 +4,6 @@ import type {
   ArchiveResponse,
   ClassListResponse,
   ClassProfileResponse,
-  DepartmentTemplatesResponse,
   ClassSummaryResponse,
   CoverageReport,
   FitRewriteResponse,
@@ -38,12 +37,6 @@ export const classProfileQueryOptions = (slug: string, dept?: number | null) => 
 
 export const useClassProfile = (slug: string, dept?: number | null) =>
   useQuery(classProfileQueryOptions(slug, dept));
-
-/** Every department template, for the "Department JDs" section. */
-export const departmentTemplatesQueryOptions = () => ({
-  queryFn: () => fetchJson<DepartmentTemplatesResponse>('/api/departments'),
-  queryKey: ['department-templates'] as const,
-});
 
 export const coverageQueryOptions = (slug: string) => ({
   queryFn: () => fetchJson<CoverageReport | null>(`/api/classes/${slug}/coverage`),
