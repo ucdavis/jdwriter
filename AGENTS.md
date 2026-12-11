@@ -130,7 +130,10 @@ plain codes). The first such JD flags it, and the admin home says so. Nothing is
 admin, because near spellings can be different jobs ("EHS SPEC 4" is not "EXHIBITIONS SPEC 4 RP"). A
 confirmed pair (`UnionSuccessorDecision`) supersedes the code exactly as a derived one does (the
 derivation wins where both speak), and the existing Retire step then moves the class's JDs and saved
-JDs. Rejections and "not replaced" dismissals are kept, so nothing is offered twice. Carried in the
+JDs. A grandfathered (GF) code is confirmed the same way, beside its plain code (decided 2026-12-11):
+its employees keep the code, but it is not offered for new JDs and its JDs join the union class's
+envelope, each keeping its original code (`OriginalUcJobCode`). Rejections and "not replaced"
+dismissals are kept, so nothing is offered twice. Carried in the
 environment package.
 
 **Department templates** (decided 2026-12-10). A department's own version of a class's

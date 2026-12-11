@@ -870,6 +870,8 @@ export type SuccessorSuggestion = {
 export type UnionSuccessorItem = {
   active: boolean;
   code: string;
+  /** A grandfathered (GF) code: its employees keep it; new JDs go under the union code. */
+  grandfathered: boolean;
   jds: number;
   /** When the latest JD naming a union was added; null when all came with the first load. */
   latestUnionJdAt: string | null;

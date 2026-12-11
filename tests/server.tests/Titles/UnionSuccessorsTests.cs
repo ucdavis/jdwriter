@@ -2,6 +2,8 @@ using FluentAssertions;
 using Microsoft.Extensions.Caching.Memory;
 using Server.Core.Data;
 using Server.Core.Domain;
+using Server.Core.Profiles;
+using Server.Core.Standards;
 using Server.Core.Titles;
 
 namespace Server.Tests.Titles;
@@ -187,6 +189,46 @@ public class UnionSuccessorsTests
         await review.DecideAsync("007100", "004464", isMatch: true, userId: null);
 
         db.UnionSuccessorDecisions.Should().ContainSingle().Which.Should().BeEquivalentTo(new { ToCode = "004464", IsMatch = true });
+    }
+
+    private sealed class NoStandards : IStandardsStore
+    {
+        public Task<StandardsIndex> GetIndexAsync(CancellationToken ct = default) => Task.FromResult(new StandardsIndex([]));
+
+        public void Invalidate()
+        {
+        }
+    }
+
+    [Fact]
+    public async Task A_plain_code_and_its_grandfathered_twin_both_retire_into_the_union_code()
+    {
+        // The case asked about (2026-12-11): BEH HEALTH PROF 4, 4 GF and 4 HX. Grandfathered employees
+        // keep their code, but no new JD is written under it, and its JDs belong in the union class's
+        // envelope. Confirming one pair must not undo the other.
+        var (db, review, titles) = Seed(Jd("005726", "99"), Jd("005726", "99"), Jd("006377", "HX"));
+        db.ClassProfiles.AddRange(
+            new ClassProfile { Slug = "005726-beh-health-psychiatric-profl-4", UcJobCode = "005726", Title = "Beh Health Psychiatric Profl 4", EnvelopeSource = EnvelopeSource.Claude, CorpusSize = 2 },
+            new ClassProfile { Slug = "006377-beh-health-psych-profl-4-hx-gf", UcJobCode = "006377", Title = "Beh Health Psych Profl 4 HX GF", EnvelopeSource = EnvelopeSource.Claude, CorpusSize = 1 });
+        await db.SaveChangesAsync();
+
+        (await review.ReviewAsync()).Items.Single(i => i.Code == "006377").Grandfathered.Should().BeTrue();
+        await review.DecideAsync("005726", "004464", isMatch: true, userId: null);
+        await review.DecideAsync("006377", "004464", isMatch: true, userId: null);
+
+        var index = await titles.GetAsync();
+        index.ResolveCode("005726").Should().Be("004464");
+        index.ResolveCode("006377").Should().Be("004464");
+        index.InUseTitleCodes().Select(t => t.Code).Should().Contain("004464").And.NotContain(["005726", "006377"]);
+        (await review.ReviewAsync()).Confirmed.Select(p => p.FromCode).Should().BeEquivalentTo(["005726", "006377"]);
+
+        await new SupersessionReconciler(db, titles, new NoStandards()).RetireAsync();
+
+        var only = db.ClassProfiles.Should().ContainSingle().Subject;
+        only.UcJobCode.Should().Be("004464");
+        db.JobDescriptions.Should().OnlyContain(j => j.UcJobCode == "004464").And.HaveCount(3);
+        db.JobDescriptions.Select(j => j.OriginalUcJobCode).Should().BeEquivalentTo(["005726", "005726", "006377"],
+            "each JD still records the code its employee holds");
     }
 
     [Theory]

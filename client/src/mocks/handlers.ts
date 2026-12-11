@@ -884,6 +884,7 @@ export const handlers = [
         {
           active: true,
           code: '005726',
+          grandfathered: false,
           jds: 4,
           latestUnionJdAt: '2026-12-10T17:00:00Z',
           suggestions: [
