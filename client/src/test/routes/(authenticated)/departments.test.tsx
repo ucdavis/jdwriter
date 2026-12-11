@@ -110,7 +110,7 @@ const groups: DepartmentGroupsResponse = {
   minJds: 4,
 };
 
-describe('department templates in the back end', () => {
+describe('department templates in admin', () => {
   setupRouteTest();
 
   it('collapses to departments, flags a shared license, and creates a template', async () => {

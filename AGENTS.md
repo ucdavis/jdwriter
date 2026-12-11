@@ -103,7 +103,7 @@ removed by mistake. Text is cleaned before any model call (Classify, document im
 `AppDbContext` cleans every save of JD text, anything built from it, and kept originals
 (`StoredPersonalInfo`). A Word original is cleaned in place, including its author metadata; a PDF
 is kept as its cleaned text. Authored JDs in progress and the official standards are out of scope.
-Data stored earlier is cleaned only from Back end → Settings → Personal details, previewed first,
+Data stored earlier is cleaned only from Admin → Settings → Personal details, previewed first,
 never at startup (it edits kept originals in place, which can't be undone).
 
 **Sharing a JD by link** (decided 2026-12-10). A JD in a class's list is linked as
@@ -117,7 +117,7 @@ envelope (`DepartmentTemplate`), built only from one department of one business 
 class — for UC Davis Health especially, where licenses differ by department. Health's departments
 name their unit at the head ("MED: Int Med Cardiology") while the business unit doesn't say so, so
 a prefix wins (`DepartmentTemplates.Split`). A group qualifies with
-more than three JDs (`DepartmentTemplates.MinJds`); an admin builds each one from Back end →
+more than three JDs (`DepartmentTemplates.MinJds`); an admin builds each one from Admin →
 Departments, and rebuilds it when more JDs come in (a class rebuild does not rebuild them). Authors
 find a class's templates on its page, below how many JDs its envelope was built from, by unit,
 Med first — there is no separate section (decided 2026-12-10). Only the envelope differs: grade, FLSA,
@@ -127,12 +127,12 @@ class is refused, never swapped for the class's. The envelope is kept as JSON an
 personal details on save like any other envelope. Not carried in an environment package.
 
 **Problem reports** (decided 2026-10-28): CRU hosts JDWriter and carries its Azure costs, but not
-its support. The footer's "Report a problem" goes to the app's own admins (Back end → Reports), never
+its support. The footer's "Report a problem" goes to the app's own admins (Admin → Reports), never
 to CRU's help desk. Reports — kind, message, page path (no query string), browser, sender — live in
 the database only and are never logged: a message may quote a job description.
 
 **AI usage is kept per user** (decided 2026-12-08), so an admin can see a heavy user and limit them
-if needed (Back end → AI usage). Each call that used tokens is kept (`AiUsage`) with the signed-in
+if needed (Admin → AI usage). Each call that used tokens is kept (`AiUsage`) with the signed-in
 user, step label, model, token counts and time — never the prompt, the answer or any JD text
 (`Nothing_but_counts_and_names_of_steps_is_kept` guards the columns) — for 30 days, then deleted.
 Cost is an estimate worked out when the page is read, from a per-model price an admin sets ($2 per

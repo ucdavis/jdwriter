@@ -59,7 +59,7 @@ describe('the vacancy request form', () => {
     testServer.use(http.get('/api/jds/12', () => HttpResponse.json(finished())));
     renderRoute({ initialPath: '/vrf?jd=12' });
 
-    expect(await screen.findByRole('link', { name: 'Vacancy request' })).toHaveAttribute('href', '/vrf');
+    expect(await screen.findByRole('link', { name: 'Vacancy' })).toHaveAttribute('href', '/vrf');
     expect(await screen.findByTestId('vrf-filled')).toHaveTextContent('Filled in from your job description');
     expect(field(/^Payroll title/)).toHaveValue('Lab Ast 1');
     expect(field(/^Job code/)).toHaveValue('009605');
@@ -69,7 +69,7 @@ describe('the vacancy request form', () => {
     // A type-ahead: the browser offers the department list, so it reads as a combobox.
     expect(screen.getByRole('combobox', { name: /^Department name/ })).toHaveValue('Plant Sciences');
     expect(field(/^Division/)).toHaveValue('College of Agricultural and Environmental Sciences');
-    await waitFor(() => expect(document.title).toBe('Vacancy request · JDWriter'));
+    await waitFor(() => expect(document.title).toBe('Vacancy · JDWriter'));
   });
 
   it('fills in from a dropped JD document: its title and code, and the class’s unit and grade', async () => {

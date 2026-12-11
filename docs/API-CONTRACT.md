@@ -15,13 +15,13 @@ route below needs to handle unauthenticated itself.
 | Role | Who | Surfaces |
 |---|---|---|
 | `Author` | everyone who signs in | browse, intake, classify, guided build |
-| `Admin` | campus logins on the admin whitelist | everything above plus the whole back end — envelopes, review, ingest, standards, settings |
+| `Admin` | campus logins on the admin whitelist | everything above plus all of Admin — envelopes, review, ingest, standards, settings |
 
 Roles are derived on every request, never stored: Author for everyone, Admin when the user's
 campus login id (from a `@ucdavis.edu` sign-in name) is whitelisted — either in configuration
 (`Admin:BootstrapLoginIds`, which cannot be removed from the app) or by an admin in Settings.
 Revoking an admin takes effect on their next request. Enforced server-side with
-`[Authorize(Roles = …)]`; the client also hides the back end from Authors, but that is cosmetic.
+`[Authorize(Roles = …)]`; the client also hides Admin from Authors, but that is cosmetic.
 
 ## Writes
 

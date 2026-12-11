@@ -20,7 +20,7 @@ export const Route = createFileRoute('/(authenticated)/backend/departments')({
 });
 
 function DepartmentTemplatesPage() {
-  usePageTitle('Department templates · Back end');
+  usePageTitle('Department templates · Admin');
   return (
     <AdminOnly>
       <DepartmentTemplatesContent />
@@ -146,7 +146,7 @@ function DepartmentTemplatesContent() {
   return (
     <>
       <PageHeader
-        eyebrow="Back end · Department templates"
+        eyebrow="Admin · Department templates"
         sub={`A department's own version of a class's template, built only from its JDs, for departments that need what the class's template doesn't have — usually licenses. A department qualifies with ${data.minJds} or more JDs in a class. Authors see a class's templates on its page.`}
         title="Department templates"
       />

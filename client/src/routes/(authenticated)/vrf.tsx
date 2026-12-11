@@ -12,7 +12,7 @@ export const Route = createFileRoute('/(authenticated)/vrf')({
 });
 
 function VrfPage() {
-  usePageTitle('Vacancy request');
+  usePageTitle('Vacancy');
   const { jd } = Route.useSearch();
 
   return (
@@ -20,7 +20,7 @@ function VrfPage() {
       <PageHeader
         eyebrow="Vacancy Request Form"
         sub="Everything HR needs for the campus VRF, a step at a time. Download it at the end and attach it, with the job description and an org chart, to your AggieService ticket. Nothing is saved: your answers stay here until you reload the page."
-        title="Vacancy request"
+        title="Vacancy"
       />
       <VrfFlow jdId={jd} />
     </>

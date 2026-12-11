@@ -221,7 +221,7 @@ describe('analyst index', () => {
     );
     renderRoute({ initialPath: '/backend' });
 
-    const nav = await screen.findByRole('navigation', { name: 'Back end' });
+    const nav = await screen.findByRole('navigation', { name: 'Admin' });
     expect(
       within(nav).getByRole('link', { name: 'Envelopes' })
     ).toHaveAttribute('aria-current', 'page');

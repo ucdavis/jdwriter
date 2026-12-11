@@ -29,7 +29,7 @@ export const Route = createFileRoute('/(authenticated)/backend/fit')({
  * marked on its own page as belonging — shows as reviewed instead, below the ones still to do.
  */
 function FitPage() {
-  usePageTitle('Reclassification · Back end');
+  usePageTitle('Reclassification · Admin');
   return (
     <AdminOnly>
       <FitContent />
@@ -51,7 +51,7 @@ function FitContent() {
   return (
     <>
       <PageHeader
-        eyebrow="Back end · goodness of fit"
+        eyebrow="Admin · goodness of fit"
         sub={`JDs whose responsibilities fall below ${threshold}% coverage of their assigned class standard. These are the positions most likely mis-slotted — check which class actually fits.`}
         title="Reclassification"
       />

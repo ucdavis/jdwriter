@@ -18,7 +18,7 @@ export const Route = createFileRoute('/(authenticated)/backend/standard/$slug')(
 });
 
 function StandardPage() {
-  usePageTitle('Job standard · Back end');
+  usePageTitle('Job standard · Admin');
   const { slug } = Route.useParams();
   const { data: profile } = useClassProfile(slug);
 
@@ -44,7 +44,7 @@ function StandardPage() {
           <p className="text-base text-base-content/70">
             No official standard is linked to this class. The job-standard workbooks cover
             19 of the families in the corpus, so most classes legitimately have none —
-            ingest the family workbook on the back end if one exists.
+            ingest the family workbook in Admin if one exists.
           </p>
         </Card>
       )}

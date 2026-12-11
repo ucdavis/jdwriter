@@ -35,7 +35,7 @@ export const Route = createFileRoute('/(authenticated)/backend/jd/$slug/$')({
  * the drift the review-and-nudge workflow exists to pull back toward standard.
  */
 function JdReviewPage() {
-  usePageTitle('JD coverage · Back end');
+  usePageTitle('JD coverage · Admin');
   return (
     <AdminOnly>
       <JdReviewContent />

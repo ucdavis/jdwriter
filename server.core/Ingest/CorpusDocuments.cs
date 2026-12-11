@@ -303,7 +303,7 @@ public sealed partial class CorpusDocuments
         if (filed is null || !filed.IsInUse)
         {
             return (null, filed?.ActiveOverride == false
-                ? $"Its job code {code} is marked not active at UC Davis. Mark it active under Back end → Codes, then add this JD again."
+                ? $"Its job code {code} is marked not active at UC Davis. Mark it active under Admin → Codes, then add this JD again."
                 : $"Its job code {code} isn't on UC Davis payroll, so it can't be used here.");
         }
 
