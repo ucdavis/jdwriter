@@ -10,6 +10,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     public DbSet<TitleCode> TitleCodes => Set<TitleCode>();
     public DbSet<Supersession> Supersessions => Set<Supersession>();
     public DbSet<CodeActiveOverride> CodeActiveOverrides => Set<CodeActiveOverride>();
+    public DbSet<UnionSuccessorDecision> UnionSuccessorDecisions => Set<UnionSuccessorDecision>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<JdFitReview> JdFitReviews => Set<JdFitReview>();
     public DbSet<CtTitle> CtTitles => Set<CtTitle>();
@@ -199,6 +200,14 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
         {
             e.Property(x => x.UcJobCode).HasMaxLength(20);
             e.HasIndex(x => x.UcJobCode).IsUnique();
+            e.HasOne(x => x.DecidedBy).WithMany().HasForeignKey(x => x.DecidedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<UnionSuccessorDecision>(e =>
+        {
+            e.Property(x => x.FromCode).HasMaxLength(20);
+            e.Property(x => x.ToCode).HasMaxLength(20);
+            e.HasIndex(x => new { x.FromCode, x.ToCode }).IsUnique();
             e.HasOne(x => x.DecidedBy).WithMany().HasForeignKey(x => x.DecidedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 

@@ -28,6 +28,14 @@ public sealed record StandardMatchRequest(string StandardTitle, string UcJobCode
 
 public sealed record StandardUnmatchRequest(string StandardTitle);
 
+/// <summary>
+/// Whether a union code replaces a class: <c>Match</c> true confirms it, false rejects the pairing.
+/// An empty <c>ToCode</c> with <c>Match</c> false dismisses the class.
+/// </summary>
+public sealed record UnionSuccessorRequest(string FromCode, string ToCode, bool Match);
+
+public sealed record UnionSuccessorUndoRequest(string FromCode, string ToCode);
+
 public sealed record ManualStandardRequest(string UcJobCode, StandardDraft Standard);
 
 /// <summary>
@@ -63,6 +71,7 @@ public class AdminController : ApiControllerBase
     private readonly BlankStandardClasses _blankClasses;
     private readonly DatabaseSecurity _security;
     private readonly Server.Core.Analytics.AdminAnalytics _analytics;
+    private readonly UnionSuccessors _unionSuccessors;
 
     public AdminController(
         IngestPipeline pipeline,
@@ -84,7 +93,8 @@ public class AdminController : ApiControllerBase
         ManualStandards manualStandards,
         BlankStandardClasses blankClasses,
         DatabaseSecurity security,
-        Server.Core.Analytics.AdminAnalytics analytics)
+        Server.Core.Analytics.AdminAnalytics analytics,
+        UnionSuccessors unionSuccessors)
     {
         _pipeline = pipeline;
         _bootstrapper = bootstrapper;
@@ -106,6 +116,7 @@ public class AdminController : ApiControllerBase
         _blankClasses = blankClasses;
         _security = security;
         _analytics = analytics;
+        _unionSuccessors = unionSuccessors;
     }
 
     /// <summary>Usage and class analytics for the admin dashboard.</summary>
@@ -516,6 +527,38 @@ public class AdminController : ApiControllerBase
     public async Task<IActionResult> UndoStandardMatch(StandardUnmatchRequest body, CancellationToken ct)
     {
         await _matching.UnmatchAsync(body.StandardTitle, ct);
+        return Ok(new { ok = true });
+    }
+
+    /// <summary>
+    /// Classes a union code may have replaced without the derived pairing seeing it — the same job
+    /// spelled two ways, or JDs that name a union whose members get their own code — with the pairs
+    /// already confirmed and the classes dismissed.
+    /// </summary>
+    [HttpGet("union-successors")]
+    public async Task<IActionResult> UnionSuccessorReview(CancellationToken ct) =>
+        Ok(await _unionSuccessors.ReviewAsync(ct));
+
+    /// <summary>Confirm or reject a union code as a class's successor, or dismiss the class.</summary>
+    [HttpPost("union-successors")]
+    public async Task<IActionResult> DecideUnionSuccessor(UnionSuccessorRequest body, CancellationToken ct)
+    {
+        try
+        {
+            await _unionSuccessors.DecideAsync(body.FromCode, body.ToCode ?? "", body.Match, await User.IdAsync(_db, ct), ct);
+            return Ok(new { ok = true });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>Undo a decision; the class returns to the review.</summary>
+    [HttpPost("union-successors/undo")]
+    public async Task<IActionResult> UndoUnionSuccessor(UnionSuccessorUndoRequest body, CancellationToken ct)
+    {
+        await _unionSuccessors.UndoAsync(body.FromCode, body.ToCode ?? "", ct);
         return Ok(new { ok = true });
     }
 

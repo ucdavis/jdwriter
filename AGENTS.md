@@ -120,6 +120,19 @@ shared JD, and the Vacancy Request Form, where the two fields fill each other th
 its name is spelled: the department list merges on it first (`Departments.MergeWithCodes`), and so
 does department-template grouping.
 
+**Union successors confirmed by hand** (decided 2026-12-11). The derived pairing needs identical
+titles but for the suffix, and payroll cuts titles to fit, so the same job is sometimes spelled two
+ways ("BEH HEALTH PSYCHIATRIC PROFL 4" / "BEH HEALTH PSYCHTRC PROFL 4 HX") and both stayed in the
+class list. Admin → Standards → "New union codes to confirm" (`UnionSuccessors`) lists a class when a
+union code is the same words with one abbreviated, or when a JD filed under it names a union whose
+members get their own code (RP, CX, TX, RX, HX, SV — not SX, K7 and other units represented under
+plain codes). The first such JD flags it, and the admin home says so. Nothing is paired without an
+admin, because near spellings can be different jobs ("EHS SPEC 4" is not "EXHIBITIONS SPEC 4 RP"). A
+confirmed pair (`UnionSuccessorDecision`) supersedes the code exactly as a derived one does (the
+derivation wins where both speak), and the existing Retire step then moves the class's JDs and saved
+JDs. Rejections and "not replaced" dismissals are kept, so nothing is offered twice. Carried in the
+environment package.
+
 **Department templates** (decided 2026-12-10). A department's own version of a class's
 envelope (`DepartmentTemplate`), built only from one department of one business unit's JDs in the
 class — for UC Davis Health especially, where licenses differ by department. Health's departments

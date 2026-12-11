@@ -83,9 +83,10 @@ describe('matching standards to job codes', () => {
     const decisions = serve(review());
     renderRoute({ initialPath: '/backend/standards' });
 
-    await user.click(await screen.findByRole('button', { name: 'None of these' }));
+    const list = await screen.findByTestId('match-list');
+    await user.click(within(list).getByRole('button', { name: 'None of these' }));
 
-    await screen.findByRole('button', { name: 'None of these' });
+    await within(list).findByRole('button', { name: 'None of these' });
     expect(decisions).toEqual([
       { match: false, standardTitle: 'Systems Administration Supervisor 1', ucJobCode: '007374' },
       { match: false, standardTitle: 'Systems Administration Supervisor 1', ucJobCode: '007999' },
@@ -98,7 +99,7 @@ describe('matching standards to job codes', () => {
     renderRoute({ initialPath: '/backend/standards' });
 
     await user.type(await screen.findByLabelText('Job code for Systems Administration Supervisor 1'), '007000');
-    await user.click(screen.getByRole('button', { name: 'Use this code' }));
+    await user.click(within(screen.getByTestId('match-list')).getByRole('button', { name: 'Use this code' }));
 
     expect(decisions).toEqual([{ match: true, standardTitle: 'Systems Administration Supervisor 1', ucJobCode: '007000' }]);
   });

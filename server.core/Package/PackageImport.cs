@@ -227,6 +227,7 @@ public sealed class PackageImporter
 
         work.PlanCodes();
         work.PlanActiveCodes();
+        work.PlanUnionSuccessors();
         work.PlanStandards();
         work.PlanMatches();
         work.PlanRules();
@@ -368,6 +369,33 @@ public sealed class PackageImporter
             }
 
             OnlyHere(s, here.ActiveCodes, incoming.ActiveCodes, o => TitleCodeIndex.Pad(o.UcJobCode), o => o.UcJobCode);
+        }
+
+        public void PlanUnionSuccessors()
+        {
+            var s = Section("Union codes replacing a class (set by hand)");
+            static string Key(UnionSuccessorDecision d) =>
+                $"{TitleCodeIndex.Pad(d.FromCode)}|{(d.ToCode == "" ? "" : TitleCodeIndex.Pad(d.ToCode))}";
+            var mine = here.UnionSuccessors.ToDictionary(Key, StringComparer.Ordinal);
+            foreach (var d in incoming.UnionSuccessors.DistinctBy(Key))
+            {
+                var m = mine.GetValueOrDefault(Key(d));
+                var v = Decide(m, m?.DecidedAt, d, d.DecidedAt);
+                var name = d.ToCode == ""
+                    ? $"{d.FromCode}: not replaced"
+                    : $"{d.FromCode} → {d.ToCode} ({(d.IsMatch ? "replaces it" : "does not")})";
+                Count(s, v, name);
+                if (v == Verdict.Add)
+                {
+                    _apply.Add(() => db.UnionSuccessorDecisions.Add(d));
+                }
+                else if (v == Verdict.Update)
+                {
+                    _apply.Add(() => { m!.IsMatch = d.IsMatch; m.DecidedAt = d.DecidedAt; });
+                }
+            }
+
+            OnlyHere(s, here.UnionSuccessors, incoming.UnionSuccessors, Key, d => $"{d.FromCode} → {(d.ToCode == "" ? "not replaced" : d.ToCode)}");
         }
 
         // ------------------------------------------------------------ standards
@@ -702,7 +730,15 @@ public sealed class PackageImporter
                 r.ActiveOverride = calls.TryGetValue(TitleCodeIndex.Pad(r.Code), out var c) ? c.IsActive : null;
             }
 
-            return new TitleCodeIndex(rows);
+            // Confirmed successors, the newer call winning per pair, as the plan above applies them.
+            static string PairKey(UnionSuccessorDecision d) => $"{TitleCodeIndex.Pad(d.FromCode)}|{d.ToCode}";
+            var pairs = here.UnionSuccessors.Concat(incoming.UnionSuccessors)
+                .GroupBy(PairKey, StringComparer.Ordinal)
+                .Select(g => g.MaxBy(d => d.DecidedAt)!)
+                .Where(d => d.IsMatch)
+                .Select(d => (d.FromCode, d.ToCode));
+
+            return new TitleCodeIndex(rows, pairs);
         }
 
         // ------------------------------------------------------------ apply

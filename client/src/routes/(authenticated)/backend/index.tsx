@@ -4,6 +4,7 @@ import {
   QualificationRulesPanel,
 } from '@/features/backend/AdminPanels.tsx';
 import { messageOf } from '@/features/browse/NlIntake.tsx';
+import { UnionSuccessorNotice } from '@/features/backend/UnionSuccessorPanel.tsx';
 import { AdminOnly } from '@/shared/ui/AppShell.tsx';
 import { Badge, Card, PageHeader } from '@/shared/ui/primitives.tsx';
 import type { Tone } from '@/shared/ui/primitives.tsx';
@@ -137,6 +138,7 @@ function EnvelopeIndex() {
       />
 
       <PendingRebuildsPanel hideWhenEmpty />
+      <UnionSuccessorNotice />
 
       <details className="mb-5 rounded-box border border-base-300 bg-base-100">
         <summary className="cursor-pointer px-5 py-3 text-base font-semibold">

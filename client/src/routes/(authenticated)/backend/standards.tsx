@@ -7,6 +7,7 @@ import {
   SupersessionPanel,
 } from '@/features/backend/AdminPanels.tsx';
 import { StandardsList } from '@/features/backend/StandardsList.tsx';
+import { UnionSuccessorPanel } from '@/features/backend/UnionSuccessorPanel.tsx';
 import { AdminOnly } from '@/shared/ui/AppShell.tsx';
 import { PageHeader } from '@/shared/ui/primitives.tsx';
 import { createFileRoute } from '@tanstack/react-router';
@@ -42,6 +43,7 @@ function StandardsPage() {
       >
         <StandardsPanel />
         <StandardMatchPanel />
+        <UnionSuccessorPanel />
         <SupersessionPanel />
         <BootstrapPanel />
         <BlankStandardClassesPanel />

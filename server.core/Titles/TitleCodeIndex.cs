@@ -74,7 +74,12 @@ public sealed partial class TitleCodeIndex
     /// </summary>
     public static string Pad(string code) => NonDigit().Replace(code ?? "", "").PadLeft(6, '0');
 
-    public TitleCodeIndex(IEnumerable<TitleCode> titleCodes)
+    /// <param name="confirmedSuccessors">
+    /// Pairs an admin confirmed (<see cref="Server.Core.Domain.UnionSuccessorDecision"/>): a union code
+    /// that replaces a non-represented one the reference spells differently, which the derivation
+    /// cannot pair by title.
+    /// </param>
+    public TitleCodeIndex(IEnumerable<TitleCode> titleCodes, IEnumerable<(string FromCode, string ToCode)>? confirmedSuccessors = null)
     {
         _all = [.. titleCodes];
 
@@ -96,6 +101,7 @@ public sealed partial class TitleCodeIndex
         }
 
         (_supersessions, _ambiguousSupersessions, _supersededFrom) = DeriveSupersessions(_all);
+        AddConfirmed(confirmedSuccessors ?? []);
 
         // A successor holds its predecessor's positions, so it is in use even where the reference
         // has not yet seen it on payroll (see DeriveSupersessions).
@@ -183,6 +189,51 @@ public sealed partial class TitleCodeIndex
     /// <summary>The code a class should actually be filed under today.</summary>
     public string ResolveCode(string code) =>
         _supersededFrom.TryGetValue(Pad(code), out var s) ? s.ToCode : code;
+
+    /// <summary>
+    /// Admin-confirmed pairs, after the derived ones. The derivation wins where both speak: a code it
+    /// already retires is left as it said. A pair is ignored, not trusted, when either code has left
+    /// the reference, its successor is not a union code (or is grandfathered), the successor is itself
+    /// retired, or an admin has marked the successor inactive — the same rules a derived pair obeys.
+    /// </summary>
+    private void AddConfirmed(IEnumerable<(string FromCode, string ToCode)> confirmed)
+    {
+        foreach (var (fromCode, toCode) in confirmed)
+        {
+            var from = FindByCode(fromCode);
+            var to = FindByCode(toCode);
+            if (from is null || to is null || _supersededFrom.ContainsKey(Pad(from.Code)) || _supersededFrom.ContainsKey(Pad(to.Code)))
+            {
+                continue;
+            }
+
+            if (!IsUnionSuccessor(to) || (IsUnionTitle().IsMatch(from.Title) && !IsGrandfathered().IsMatch(from.Title)))
+            {
+                continue;
+            }
+
+            var s = new Supersession { FromCode = from.Code, FromTitle = from.Title, ToCode = to.Code, ToTitle = to.Title };
+            _supersededFrom[Pad(from.Code)] = s;
+            _supersessions.Add(s);
+        }
+
+        _supersessions.Sort((a, b) => string.CompareOrdinal(a.FromCode, b.FromCode));
+    }
+
+    /// <summary>A code that can succeed a non-represented one: a union suffix, not grandfathered, not marked inactive.</summary>
+    public static bool IsUnionSuccessor(TitleCode t) =>
+        IsUnionTitle().IsMatch(t.Title) && !IsGrandfathered().IsMatch(t.Title) && t.ActiveOverride != false;
+
+    /// <summary>A title with no union suffix and not grandfathered: one an accretion would retire.</summary>
+    public static bool IsNonRepresentedTitle(string title) =>
+        !IsUnionTitle().IsMatch(title) && !IsGrandfathered().IsMatch(title);
+
+    /// <summary>A grandfathered code: incumbents kept on old terms, retired into the new code.</summary>
+    public static bool IsGrandfatheredTitle(string title) => IsGrandfathered().IsMatch(title);
+
+    /// <summary>The title without its union suffix or GF, as the derivation compares titles.</summary>
+    public static string BaseTitle(string title) =>
+        Whitespace().Replace(UnionSuffix().Replace(title, " "), " ").Trim();
 
     /// <summary>
     /// Derive union accretion pairs.

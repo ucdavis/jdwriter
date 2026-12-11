@@ -29,6 +29,9 @@ public sealed class EnvironmentPackage
 
     public List<TitleCode> TitleCodes { get; set; } = [];
     public List<CodeActiveOverride> ActiveCodes { get; set; } = [];
+
+    /// <summary>Union codes an admin confirmed (or rejected) as replacing a class. Added within version 1.</summary>
+    public List<UnionSuccessorDecision> UnionSuccessors { get; set; } = [];
     public List<JobStandard> Standards { get; set; } = [];
     public List<StandardMatchDecision> StandardMatches { get; set; } = [];
     public List<ComplianceRule> ComplianceRules { get; set; } = [];
@@ -48,7 +51,7 @@ public sealed class EnvironmentPackage
     /// <summary>The record types a package holds, and so the only ones its JSON may reach.</summary>
     public static readonly IReadOnlySet<Type> Types = new HashSet<Type>
     {
-        typeof(TitleCode), typeof(CodeActiveOverride),
+        typeof(TitleCode), typeof(CodeActiveOverride), typeof(UnionSuccessorDecision),
         typeof(JobStandard), typeof(JobStandardItem), typeof(StandardMatchDecision),
         typeof(ComplianceRule), typeof(CorpusUpload),
         typeof(JobDescription), typeof(JdResponsibility), typeof(JdDuty), typeof(JdQualificationItem), typeof(JdPemEntry),
@@ -67,6 +70,7 @@ public sealed class PackageCounts
 {
     public int Codes { get; set; }
     public int ActiveOverrides { get; set; }
+    public int UnionSuccessors { get; set; }
     public int Standards { get; set; }
     public int StandardMatches { get; set; }
     public int ComplianceRules { get; set; }
@@ -80,6 +84,7 @@ public sealed class PackageCounts
     {
         Codes = p.TitleCodes.Count,
         ActiveOverrides = p.ActiveCodes.Count,
+        UnionSuccessors = p.UnionSuccessors.Count,
         Standards = p.Standards.Count,
         StandardMatches = p.StandardMatches.Count,
         ComplianceRules = p.ComplianceRules.Count,
@@ -164,6 +169,7 @@ public sealed class EnvironmentPackages
                 ExportedAt = DateTimeOffset.UtcNow,
                 TitleCodes = [.. All<TitleCode>().OrderBy(t => t.Id)],
                 ActiveCodes = [.. All<CodeActiveOverride>().OrderBy(o => o.UcJobCode, StringComparer.Ordinal)],
+                UnionSuccessors = [.. All<UnionSuccessorDecision>().OrderBy(d => d.FromCode, StringComparer.Ordinal).ThenBy(d => d.ToCode, StringComparer.Ordinal)],
                 Standards = [.. All<JobStandard>().OrderBy(s => s.LongTitle, StringComparer.Ordinal)],
                 StandardMatches = [.. All<StandardMatchDecision>().OrderBy(d => d.StandardTitle, StringComparer.Ordinal).ThenBy(d => d.UcJobCode, StringComparer.Ordinal)],
                 ComplianceRules = [.. All<ComplianceRule>().OrderBy(r => r.Key, StringComparer.Ordinal)],

@@ -852,6 +852,40 @@ export type StandardMatchReview = {
   withoutSuggestion: number;
 };
 
+/** A union code that may replace a class. */
+export type SuccessorSuggestion = {
+  /** On UC Davis payroll. */
+  active: boolean;
+  code: string;
+  /** Corpus JDs already filed under it. */
+  jds: number;
+  /** The same words, one abbreviated differently ("PSYCHIATRIC" / "PSYCHTRC"). */
+  sameTitle: boolean;
+  /** 0–1: how alike the titles are. */
+  score: number;
+  title: string;
+};
+
+/** A class that may have been moved into a union, and the codes that may replace it. */
+export type UnionSuccessorItem = {
+  active: boolean;
+  code: string;
+  jds: number;
+  /** When the latest JD naming a union was added; null when all came with the first load. */
+  latestUnionJdAt: string | null;
+  suggestions: SuccessorSuggestion[];
+  title: string;
+  /** JDs filed under it that name a union whose members get their own code. */
+  unionJds: number;
+  units: string[];
+};
+
+export type UnionSuccessorReview = {
+  confirmed: Array<{ decidedAt: string; fromCode: string; fromTitle: string; toCode: string; toTitle: string }>;
+  dismissed: Array<{ code: string; decidedAt: string; title: string }>;
+  items: UnionSuccessorItem[];
+};
+
 /** A starter class bootstrapped from a blank standard. */
 export type BlankStandardClass = {
   /** Saved JDs written against it; a class with any is kept. */

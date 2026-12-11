@@ -134,6 +134,25 @@ public class CodeActiveOverride
 }
 
 /// <summary>
+/// An admin's call that a union-designated code (ToCode, "... 4 HX") does, or does not, replace a
+/// non-represented one (FromCode) whose title the reference spells differently ("PSYCHIATRIC" /
+/// "PSYCHTRC"), so the derived pairing cannot see it. A confirmed pair supersedes FromCode exactly
+/// as a derived one does. A rejection with an empty ToCode dismisses a class flagged because its
+/// JDs list a union: it is not being replaced. Kept apart from <see cref="TitleCode"/> so a
+/// reference import doesn't erase it.
+/// </summary>
+public class UnionSuccessorDecision
+{
+    public int Id { get; set; }
+    public string FromCode { get; set; } = "";
+    public string ToCode { get; set; } = "";
+    public bool IsMatch { get; set; }
+    public int? DecidedByUserId { get; set; }
+    public AppUser? DecidedBy { get; set; }
+    public DateTimeOffset DecidedAt { get; set; }
+}
+
+/// <summary>
 /// A job code retired by accretion into a bargaining unit — RP, CX, TX, RX or HX — and the
 /// suffixed code that replaced it.
 ///

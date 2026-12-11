@@ -25,6 +25,7 @@ import type {
   StandardRow,
   JobsScope,
   StandardMatchReview,
+  UnionSuccessorReview,
   ClassifyStartRequest,
   FitRewriteResponse,
   RetirementResult,
@@ -873,6 +874,31 @@ export const handlers = [
       withoutSuggestion: 0,
     })
   ),
+
+  // Titles and codes from the public UC title reference; the JD counts are invented.
+  http.get('/api/admin/union-successors', () =>
+    HttpResponse.json<UnionSuccessorReview>({
+      confirmed: [],
+      dismissed: [],
+      items: [
+        {
+          active: true,
+          code: '005726',
+          jds: 4,
+          latestUnionJdAt: '2026-12-10T17:00:00Z',
+          suggestions: [
+            { active: true, code: '004464', jds: 2, sameTitle: true, score: 1, title: 'BEH HEALTH PSYCHTRC PROFL 4 HX' },
+          ],
+          title: 'BEH HEALTH PSYCHIATRIC PROFL 4',
+          unionJds: 1,
+          units: ['HX'],
+        },
+      ],
+    })
+  ),
+
+  http.post('/api/admin/union-successors', () => HttpResponse.json({ ok: true })),
+  http.post('/api/admin/union-successors/undo', () => HttpResponse.json({ ok: true })),
 
   // Synthetic job descriptions: the shape of corpus records, none of their content.
   http.get('/api/admin/corpus/jds', () =>
