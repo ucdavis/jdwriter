@@ -99,6 +99,11 @@ export const PendingRebuildsPanel = ({ hideWhenEmpty = false }: { hideWhenEmpty?
                     list.length === 1 ? 'its' : 'their'
                   } envelope. Re-ingesting rebuilds each envelope from all of its JDs.`}
           </p>
+          {list.length > 0 ? (
+            <div className="mt-1">
+              <NoPersonalInfo lead="Re-ingesting sends each class's JDs to the AI." removed="when-added" />
+            </div>
+          ) : null}
         </div>
         {classes.length > 0 ? (
           <button
@@ -337,7 +342,7 @@ export const DocumentImportPanel = () => {
       ) : null}
 
       <div className="mt-3">
-        <NoPersonalInfo lead="AI may read these documents, and any pasted text, in full." />
+        <NoPersonalInfo lead="AI may read these documents, and any pasted text, in full." removed="before-sending" />
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -902,7 +907,7 @@ export const BlankStandardClassesPanel = () => {
       <Eyebrow>Classes built from blank standards</Eyebrow>
       <p className="mt-1 text-base text-base-content/70">
         A blank standard has a title but no responsibilities, so a class bootstrapped from one is
-        little more than a title. These are removed; the job waits for real JDs or the full
+        little more than a title. These are removed; the job waits for JDs or the full
         standard. Any with saved JDs are kept.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">

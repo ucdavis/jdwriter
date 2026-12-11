@@ -27,6 +27,8 @@ describe('home', () => {
     expect(await screen.findByText(/^Your description is matched against every ingested job class\. AI reads your description/)).toHaveTextContent(
       /Please leave out personal information/
     );
+    // Typed text is sent as written: the note must not claim anything is removed from it.
+    expect(screen.getByTestId('no-personal-info')).not.toHaveTextContent(/removed/);
   });
 
   it('says how to start, and counts the classes available at the bottom of the list', async () => {

@@ -23,7 +23,7 @@ function JobDescriptionsPage() {
     <AdminOnly>
       <PageHeader
         eyebrow="Back end · inputs"
-        sub="The real job descriptions every envelope is built from: add them, re-ingest the classes they change, and read any one of them."
+        sub="The job descriptions every envelope is built from: add them, re-ingest the classes they change, and read any one of them."
         title="Descriptions"
       />
       <Section

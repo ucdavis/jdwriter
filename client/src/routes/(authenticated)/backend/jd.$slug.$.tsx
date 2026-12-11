@@ -69,7 +69,7 @@ function JdReviewContent() {
       <PageHeader
         back={{ label: 'Back to review', to: '/backend/fit' }}
         eyebrow={`${profile.title} · code ${profile.ucJobCode}`}
-        sub="How this real job description compares to the class's standard envelope. Idiosyncratic responsibilities are the drift we want to gently pull back toward standard."
+        sub="How this job description compares to the class's standard envelope. Idiosyncratic responsibilities are the drift we want to gently pull back toward standard."
         title="Review JD vs standard"
       />
 

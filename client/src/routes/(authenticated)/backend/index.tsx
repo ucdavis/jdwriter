@@ -344,7 +344,7 @@ function SummaryRow({ c, newJds }: { c: ClassSummary; newJds: number }) {
           to="/backend/jds/$slug"
         >
           {c.wellCoveredPct === null || c.meanCoverage === null
-            ? 'Backwards coverage — do the real JDs match this template? →'
+            ? 'Backwards coverage — do the JDs match this template? →'
             : `Backwards coverage · ${pct(c.wellCoveredPct)} of JDs are ≥90% covered (mean ${c.meanCoverage}%) →`}
         </Link>
       ) : null}

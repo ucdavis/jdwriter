@@ -1,4 +1,4 @@
-import { Badge, SlowNote, type Tone } from '@/shared/ui/primitives.tsx';
+import { Badge, NoPersonalInfo, SlowNote, type Tone } from '@/shared/ui/primitives.tsx';
 import type { ArchivedJd } from '@/lib/contracts.ts';
 import { messageOf } from '@/features/browse/NlIntake.tsx';
 import { useArchive, useStartFromArchive } from '@/queries/classes.ts';
@@ -169,6 +169,9 @@ const ArchiveDialog = ({
               anything you&apos;ve changed so far. The class&apos;s qualifications stay, and work outside the
               class is left out. You&apos;ll check it before moving on, as usual.
             </p>
+            <div className="mt-2">
+              <NoPersonalInfo lead="Working from it sends this JD to the AI." removed="when-added" />
+            </div>
             {start.error ? (
               <p className="mt-2 text-sm text-error" role="alert">
                 {messageOf(start.error)}
