@@ -15,6 +15,13 @@ public class AuthoredJd
     public string Title { get; set; } = "";
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
+
+    /// <summary>
+    /// The department's UCPath code ("030003"), entered or filled from the department picked. One
+    /// code is one department however its name is spelled, so it is what the department list
+    /// merges on (decided 2026-12-10).
+    /// </summary>
+    public string DepartmentCode { get; set; } = "";
     public string UcJobCode { get; set; } = "";
 
     /// <summary>

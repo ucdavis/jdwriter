@@ -112,6 +112,12 @@ numbers, so they never reach an author's browser). An author's own finished JD i
 author (`JdSharing`): a random key they can revoke; the reader sees its cleaned text, never the
 author, notes to HR or audit trail, and working from it copies it as the reader's own draft.
 
+**Department codes** (decided 2026-12-10). A JD's department carries its UCPath code
+(`AuthoredJd.DepartmentCode`; the corpus's `DepartmentCode`). On the build, picking a known
+department fills its code and a known code fills its department. One code is one department however
+its name is spelled: the department list merges on it first (`Departments.MergeWithCodes`), and so
+does department-template grouping.
+
 **Department templates** (decided 2026-12-10). A department's own version of a class's
 envelope (`DepartmentTemplate`), built only from one department of one business unit's JDs in the
 class — for UC Davis Health especially, where licenses differ by department. Health's departments

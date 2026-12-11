@@ -385,6 +385,7 @@ public sealed partial class FitRewriter : IFitRewriter
             // standardized over time, so an author who wants another one types it in deliberately.
             WorkingTitle = classTitle,
             Department = incumbent.DepartmentName,
+            DepartmentCode = incumbent.DepartmentCode,
         };
 
         for (var f = 0; f < functions.Count; f++)
@@ -454,6 +455,7 @@ public sealed partial class FitRewriter : IFitRewriter
         {
             certs = Items(inputs.KeptCerts),
             department = inputs.Department,
+            departmentCode = inputs.DepartmentCode,
             education = Items(inputs.KeptEducation),
             minKSA = Items(inputs.KeptMinKSA),
             notes = "",

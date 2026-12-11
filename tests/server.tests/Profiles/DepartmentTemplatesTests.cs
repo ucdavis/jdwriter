@@ -116,6 +116,23 @@ public class DepartmentTemplatesTests
         DepartmentTemplates.Split(unit, department).Should().Be((expectedUnit, expectedDepartment));
 
     [Fact]
+    public async Task Jds_sharing_a_department_code_are_one_group_however_it_is_spelled()
+    {
+        JobDescription Coded(string name)
+        {
+            var jd = Jd("DVMED", name);
+            jd.DepartmentCode = "045100";
+            return jd;
+        }
+
+        var (db, _) = await Seed(Coded("INT MED CARDIOLOGY"), Coded("INT MED CARDIOLOGY"), Coded("Internal Medicine - Cardiology"), Coded("CARDIOLOGY"));
+
+        var group = (await Service(db).GroupsAsync()).Single();
+
+        (group.Label, group.JdCount).Should().Be(("Med: Int Med Cardiology", 4));
+    }
+
+    [Fact]
     public async Task The_same_department_in_two_units_is_two_groups()
     {
         var (db, _) = await Seed([.. Cardiology("DVMED", 4), .. Cardiology("DVCMP", 4)]);

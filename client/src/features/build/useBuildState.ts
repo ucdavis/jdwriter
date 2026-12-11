@@ -65,6 +65,8 @@ export type EnvelopeSections = {
 export type DraftState = {
   certs: Item[];
   department: string;
+  /** Added later; older drafts have none. */
+  departmentCode?: string;
   education: Item[];
   /** Added after version 1 shipped; absent in older drafts, which take the role's defaults. */
   leads?: YesNo;
@@ -121,6 +123,7 @@ export const useBuildState = (
 
   const [workingTitle, setWorkingTitle] = useState(initial?.workingTitle ?? classTitle);
   const [department, setDepartment] = useState(initial?.department ?? '');
+  const [departmentCode, setDepartmentCode] = useState(initial?.departmentCode ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [summary, setSummary] = useState(initial?.summary ?? envelope.summary);
   // The author's own only when it says something else.
@@ -234,6 +237,7 @@ export const useBuildState = (
   const buildRequest = (slug: string): BuildRequest => ({
     addedItems,
     department,
+    departmentCode: departmentCode.trim(),
     editedItems,
     jobSummary: summaryEdited && summary.trim() !== '' ? summary.trim() : null,
     keptCerts: keptOf(certs),
@@ -262,6 +266,7 @@ export const useBuildState = (
   const snapshot = (): DraftState => ({
     certs,
     department,
+    departmentCode,
     education,
     leads,
     minKSA,
@@ -296,6 +301,7 @@ export const useBuildState = (
     certs,
     checkKey,
     department,
+    departmentCode,
     education,
     emptyFunctions,
     guardAdd,
@@ -307,6 +313,7 @@ export const useBuildState = (
     resps,
     setCerts,
     setDepartment,
+    setDepartmentCode,
     setEducation,
     setLeads,
     setMinKSA,

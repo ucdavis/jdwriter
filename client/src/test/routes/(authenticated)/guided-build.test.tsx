@@ -105,7 +105,7 @@ describe('the guided build', () => {
     open();
 
     expect(await screen.findByLabelText('Working title')).toHaveValue('Lab Ast 1');
-    const department = screen.getByLabelText(/^Department/);
+    const department = screen.getByLabelText(/^Department(?! code)/);
     await waitFor(() => expect(department.getAttribute('list')).toBeTruthy());
     const options = [...document.querySelectorAll(`#${CSS.escape(department.getAttribute('list')!)} option`)].map((o) =>
       o.getAttribute('value')
@@ -451,7 +451,7 @@ describe('the guided build', () => {
     const check = await screen.findByRole('button', { name: 'Check my duties' });
     expect(check).toBeDisabled();
     expect(screen.getByTestId('build-gate-reason')).toHaveTextContent('Enter the department before continuing.');
-    expect(screen.getByLabelText(/^Department/)).toHaveAttribute('aria-required', 'true');
+    expect(screen.getByLabelText(/^Department(?! code)/)).toHaveAttribute('aria-required', 'true');
 
     await fillDepartment(user);
     expect(check).toBeEnabled();

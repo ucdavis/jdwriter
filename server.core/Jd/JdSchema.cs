@@ -131,6 +131,9 @@ public sealed class AssembledJd
     public string Title { get; set; } = "";
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
+
+    /// <summary>The department's UCPath code, when known; it identifies the department where names vary.</summary>
+    public string DepartmentCode { get; set; } = "";
     public string UcJobCode { get; set; } = "";
 
     /// <summary>
@@ -217,6 +220,7 @@ public sealed class AssembledJd
             Title = Title,
             WorkingTitle = WorkingTitle,
             Department = Department,
+            DepartmentCode = DepartmentCode,
             UcJobCode = UcJobCode,
             SalaryGrade = SalaryGrade,
             FlsaStatus = FlsaStatus,

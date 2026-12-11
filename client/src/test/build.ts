@@ -4,7 +4,7 @@ import type { userEvent } from '@testing-library/user-event';
 
 /** The department is required before a build can be checked or assembled. */
 export const fillDepartment = async (user: ReturnType<typeof userEvent.setup>) =>
-  user.type(await screen.findByLabelText(/^Department/), 'Plant Sciences');
+  user.type(await screen.findByLabelText(/^Department(?! code)/), 'Plant Sciences');
 
 /**
  * Check the duties on the duties step, then go on to the requirements. A check with changes to

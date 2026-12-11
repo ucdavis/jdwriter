@@ -34,6 +34,7 @@ public sealed class SavedJd
     public string Title { get; set; } = "";
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
+    public string DepartmentCode { get; set; } = "";
     public string UcJobCode { get; set; } = "";
     public string? SalaryGrade { get; set; }
     public string? FlsaStatus { get; set; }
@@ -130,6 +131,7 @@ public sealed class AuthoredJdStore
             Title = profile.Title,
             WorkingTitle = inputs.WorkingTitle.Length > 0 ? inputs.WorkingTitle : profile.Title,
             Department = inputs.Department,
+            DepartmentCode = inputs.DepartmentCode,
             UcJobCode = profile.UcJobCode,
             Jd = new Jd
             {
@@ -185,6 +187,7 @@ public sealed class AuthoredJdStore
         existing.Title = fresh.Title;
         existing.WorkingTitle = fresh.WorkingTitle;
         existing.Department = fresh.Department;
+        existing.DepartmentCode = fresh.DepartmentCode;
         existing.UcJobCode = fresh.UcJobCode;
         existing.SalaryGrade = fresh.SalaryGrade;
         existing.FlsaStatus = fresh.FlsaStatus;
@@ -318,6 +321,7 @@ public sealed class AuthoredJdStore
             Title = a.Title,
             WorkingTitle = a.WorkingTitle,
             Department = a.Department,
+            DepartmentCode = a.DepartmentCode,
             UcJobCode = a.UcJobCode,
             SalaryGrade = a.SalaryGrade,
             FlsaStatus = a.FlsaStatus,

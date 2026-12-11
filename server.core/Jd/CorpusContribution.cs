@@ -96,6 +96,7 @@ public static class CorpusContribution
             UcJobTitle = a.Title,
             WorkingTitle = a.WorkingTitle,
             DepartmentName = a.Department,
+            DepartmentCode = a.DepartmentCode,
             SalaryGrade = a.SalaryGrade ?? "",
             FlsaStatus = a.FlsaStatus ?? "",
             UnionCode = a.BargainingUnit ?? "",

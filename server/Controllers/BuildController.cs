@@ -25,6 +25,9 @@ public sealed class BuildRequest
 
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
+
+    /// <summary>The department's UCPath code; filled from the department picked, or entered.</summary>
+    public string DepartmentCode { get; set; } = "";
     public List<JdKeyResponsibility> KeptResponsibilities { get; set; } = [];
     public List<string> KeptCerts { get; set; } = [];
     public List<string> KeptEducation { get; set; } = [];
@@ -82,6 +85,7 @@ public sealed class BuildRequest
     {
         WorkingTitle = WorkingTitle,
         Department = Department,
+        DepartmentCode = DepartmentCode.Trim(),
         KeptResponsibilities = KeptResponsibilities,
         KeptCerts = KeptCerts,
         KeptEducation = KeptEducation,

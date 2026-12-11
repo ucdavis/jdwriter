@@ -94,7 +94,7 @@ public sealed class DepartmentGroup
 /// at its head ("MED: Int Med Cardiology" is Med — Health's departments say so there, not in their
 /// business unit), else the business unit stated. Departments are matched the way
 /// the department list matches them (<see cref="Departments.Same(string, string)"/>), so "INT MED
-/// CARDIOLOGY" and "Int Med Cardiology" are one group. A JD that states no unit (one written here,
+/// CARDIOLOGY" and "Int Med Cardiology" are one group, and so are JDs sharing a department code. A JD that states no unit (one written here,
 /// or imported) joins the group of the same department in the class, so it counts once it is filed.
 /// A group needs more than three JDs — <see cref="MinJds"/> — to be built from.
 ///
@@ -153,12 +153,13 @@ public sealed partial class DepartmentTemplates
     }
 
     /// <summary>A JD's place in the grouping: enough to count it, never its text.</summary>
-    private sealed record Member(int Id, string BusinessUnit, string Department);
+    private sealed record Member(int Id, string BusinessUnit, string Department, string Code = "");
 
     private sealed class Cluster
     {
         public string BusinessUnit { get; init; } = "";
         public List<string> Words { get; init; } = [];
+        public HashSet<string> Codes { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<int> Ids { get; } = [];
         public Dictionary<string, int> Spellings { get; } = new(StringComparer.Ordinal);
 
@@ -173,7 +174,7 @@ public sealed partial class DepartmentTemplates
     private static List<Cluster> Group(IEnumerable<Member> members)
     {
         var clusters = new List<Cluster>();
-        var unstated = new List<(Member M, string Readable, List<string> Words)>();
+        var unstated = new List<(Member M, string Readable, List<string> Words, string Code)>();
         foreach (var m in members)
         {
             if (PersonalInfo.Remove(m.Department).Removed > 0)
@@ -189,21 +190,22 @@ public sealed partial class DepartmentTemplates
                 continue;
             }
 
+            var code = m.Code.Trim();
             if (unit.Length == 0)
             {
-                unstated.Add((m, readable, words));
+                unstated.Add((m, readable, words, code));
                 continue;
             }
 
-            Add(clusters.FirstOrDefault(c => c.BusinessUnit == unit && Departments.Same(c.Words, words))
-                ?? New(clusters, unit, words), m.Id, readable);
+            Add(clusters.FirstOrDefault(c => c.BusinessUnit == unit && SameDepartment(c, code, words))
+                ?? New(clusters, unit, words), m.Id, readable, code);
         }
 
-        foreach (var (m, readable, words) in unstated)
+        foreach (var (m, readable, words, code) in unstated)
         {
-            var home = clusters.Where(c => Departments.Same(c.Words, words)).OrderByDescending(c => c.Ids.Count).FirstOrDefault()
+            var home = clusters.Where(c => SameDepartment(c, code, words)).OrderByDescending(c => c.Ids.Count).FirstOrDefault()
                        ?? New(clusters, "", words);
-            Add(home, m.Id, readable);
+            Add(home, m.Id, readable, code);
         }
 
         return clusters;
@@ -216,8 +218,17 @@ public sealed partial class DepartmentTemplates
         return c;
     }
 
-    private static void Add(Cluster c, int id, string readable)
+    /// <summary>One department code is one department, however it is spelled; without one, the names decide.</summary>
+    private static bool SameDepartment(Cluster c, string code, List<string> words) =>
+        (code.Length > 0 && c.Codes.Contains(code)) || Departments.Same(c.Words, words);
+
+    private static void Add(Cluster c, int id, string readable, string code)
     {
+        if (code.Length > 0)
+        {
+            c.Codes.Add(code);
+        }
+
         c.Ids.Add(id);
         c.Spellings[readable] = c.Spellings.GetValueOrDefault(readable) + 1;
     }
@@ -241,7 +252,7 @@ public sealed partial class DepartmentTemplates
 
         var members = await _db.JobDescriptions.AsNoTracking()
             .Where(j => j.DepartmentName != "")
-            .Select(j => new { j.Id, j.UcJobCode, j.BusinessUnit, j.DepartmentName })
+            .Select(j => new { j.Id, j.UcJobCode, j.BusinessUnit, j.DepartmentName, j.DepartmentCode })
             .ToListAsync(ct);
 
         var templates = await _db.DepartmentTemplates.AsNoTracking().ToListAsync(ct);
@@ -268,7 +279,7 @@ public sealed partial class DepartmentTemplates
                 continue;
             }
 
-            var clusters = Group(byClass.Select(m => new Member(m.Id, m.BusinessUnit, m.DepartmentName)));
+            var clusters = Group(byClass.Select(m => new Member(m.Id, m.BusinessUnit, m.DepartmentName, m.DepartmentCode ?? "")));
             var mine = templates.Where(t => t.ClassProfileId == profile.Id).ToList();
             foreach (var c in clusters)
             {
@@ -379,7 +390,7 @@ public sealed partial class DepartmentTemplates
             .AsSplitQuery()
             .ToListAsync(ct);
 
-        var cluster = Group(jds.Select(j => new Member(j.Id, j.BusinessUnit, j.DepartmentName)))
+        var cluster = Group(jds.Select(j => new Member(j.Id, j.BusinessUnit, j.DepartmentName, j.DepartmentCode ?? "")))
             .FirstOrDefault(c => Matches(c, businessUnit, department));
         if (cluster == null || cluster.Ids.Count < MinJds)
         {

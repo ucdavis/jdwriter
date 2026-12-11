@@ -2,6 +2,7 @@ import { fetchJson } from '../lib/api.ts';
 import { uploadBody } from '../lib/uploads.ts';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
+  DepartmentOption,
   AssembledJd,
   BetterFitResponse,
   BuildRequest,
@@ -30,12 +31,13 @@ const post = <TBody, TResult>(url: string) => (body: TBody) =>
 
 /**
  * Departments to suggest as one is typed: every department a JD names or an author typed on a
- * saved JD, once each, in readable case. Suggestions only — a department not on the list is still
- * accepted. Keyed under 'jds' so saving a JD (which invalidates 'jds') brings a new one in at once.
+ * finished JD, once each, in readable case, with its UCPath code where one is known. Suggestions
+ * only — a department or code not on the list is still accepted. Keyed under 'jds' so saving a JD
+ * (which invalidates 'jds') brings a new one in at once.
  */
 export const departmentsQueryOptions = () =>
   queryOptions({
-    queryFn: () => fetchJson<{ departments: string[] }>('/api/build/departments'),
+    queryFn: () => fetchJson<{ departments: DepartmentOption[] }>('/api/build/departments'),
     queryKey: ['jds', 'departments'] as const,
     select: (data) => data.departments,
     staleTime: 60 * 60 * 1000,

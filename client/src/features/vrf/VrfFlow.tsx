@@ -101,7 +101,7 @@ export const VrfFlow = ({ jdId }: { jdId?: number }) => {
           <Card className="p-5">
             <Eyebrow>The position</Eyebrow>
             <Grid>
-              <Text form={form} label="Department name" name="department" required suggestions={departments.data} update={update} />
+              <Text form={form} label="Department name" name="department" required suggestions={departments.data?.map((d) => d.name)} update={update} />
               <Text form={form} label="Division/School/College" name="division" required update={update} />
               <Text form={form} hint="As HR's list has it, e.g. LAB AST 1" label="Payroll title" name="payrollTitle" required update={update} />
               <Text form={form} label="Job code" name="jobCode" required update={update} />
