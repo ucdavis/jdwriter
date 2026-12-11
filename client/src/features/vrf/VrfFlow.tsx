@@ -6,7 +6,8 @@ import { savedJdQueryOptions, useSavedJds } from '@/queries/jds.ts';
 import { contextOf, useDownloadVrf } from '@/queries/vrf.ts';
 import { SalaryRangeNote } from './SalaryRangeNote.tsx';
 import { useUser } from '@/shared/auth/UserContext.tsx';
-import { Card, Eyebrow, NoPersonalInfo, Note, SlowNote, Suggestions } from '@/shared/ui/primitives.tsx';
+import { Card, Eyebrow, NoPersonalInfo, Note, SlowNote, type Suggestion, Suggestions } from '@/shared/ui/primitives.tsx';
+import { codeOf, pairedCode } from '@/lib/departments.ts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { MagicWand } from './MagicWand.tsx';
@@ -54,6 +55,14 @@ export const VrfFlow = ({ jdId }: { jdId?: number }) => {
   const download = useDownloadVrf();
   // Suggestions only: if they can't be fetched, the department is typed as before.
   const departments = useQuery(departmentsQueryOptions());
+  const knownDepartments = departments.data ?? [];
+  // Department and code fill each other, as on the build.
+  const withDepartment = (department: string): Partial<VrfForm> =>
+    ({ department, ...pairedCode(knownDepartments, department, getSessionState(`${KEY}form`, initial).departmentCode) });
+  const withCode = (departmentCode: string): Partial<VrfForm> => {
+    const hit = codeOf(knownDepartments, departmentCode);
+    return hit ? { department: hit.name, departmentCode } : { departmentCode };
+  };
 
   // Always from the latest value: a draft that lands after a wait must not undo edits made meanwhile.
   const update = (patch: Partial<VrfForm>) => setSessionState(`${KEY}form`, { ...getSessionState(`${KEY}form`, initial), ...patch });
@@ -101,7 +110,14 @@ export const VrfFlow = ({ jdId }: { jdId?: number }) => {
           <Card className="p-5">
             <Eyebrow>The position</Eyebrow>
             <Grid>
-              <Text form={form} label="Department name" name="department" required suggestions={departments.data?.map((d) => d.name)} update={update} />
+              <Text form={form} label="Department name" name="department" required suggestions={knownDepartments.map((d) => d.name)} update={(p) => update(withDepartment(p.department ?? ''))} />
+              <Text
+                form={form}
+                label="Department code"
+                name="departmentCode"
+                suggestions={knownDepartments.filter((d) => d.code !== '').map((d) => ({ label: d.name, value: d.code }))}
+                update={(p) => update(withCode(p.departmentCode ?? ''))}
+              />
               <Text form={form} label="Division/School/College" name="division" required update={update} />
               <Text form={form} hint="As HR's list has it, e.g. LAB AST 1" label="Payroll title" name="payrollTitle" required update={update} />
               <Text form={form} label="Job code" name="jobCode" required update={update} />
@@ -479,7 +495,7 @@ const Text = ({
   name: TextKey;
   required?: boolean;
   /** Offered as the author types; anything else may still be entered. */
-  suggestions?: string[];
+  suggestions?: Suggestion[];
   type?: 'date' | 'email' | 'text';
   update: (patch: Partial<VrfForm>) => void;
 }) => (

@@ -36,6 +36,16 @@ public class VrfTests
     }
 
     [Fact]
+    public void The_department_code_is_part_of_the_form_wherever_the_department_is()
+    {
+        var docx = VrfDocx.Build(Form(f => f.DepartmentCode = "030003"), new DateOnly(2026, 12, 11));
+
+        Rows(docx).Should().Contain(("Department Code", "030003"));
+        using var doc = WordprocessingDocument.Open(new MemoryStream(docx), false);
+        doc.MainDocumentPart!.Document!.Body!.InnerText.Should().Contain("Plant Sciences (030003)");
+    }
+
+    [Fact]
     public void The_word_file_carries_every_field_in_the_campus_form_s_order_and_is_valid()
     {
         var docx = VrfDocx.Build(Form(), new DateOnly(2026, 10, 26));

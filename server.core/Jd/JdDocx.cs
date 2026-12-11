@@ -30,9 +30,9 @@ public static class JdDocx
             body.Append(Paragraph(saved.WorkingTitle.Length > 0 ? saved.WorkingTitle : saved.Title, "Title"));
 
             var identity = new List<string>();
-            if (saved.Department.Length > 0)
+            if (saved.DepartmentLabel.Length > 0)
             {
-                identity.Add(saved.Department);
+                identity.Add(saved.DepartmentLabel);
             }
 
             identity.Add($"UC Job Code {saved.UcJobCode}");

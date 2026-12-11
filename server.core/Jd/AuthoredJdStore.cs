@@ -35,6 +35,15 @@ public sealed class SavedJd
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
     public string DepartmentCode { get; set; } = "";
+
+    /// <summary>
+    /// The department as every copy of the JD names it — "Plant Sciences (030003)", or just the
+    /// name when no code was given (decided 2026-12-10: the code is part of the JD wherever it goes).
+    /// </summary>
+    public string DepartmentLabel =>
+        DepartmentCode.Length == 0 ? Department
+        : Department.Length == 0 ? DepartmentCode
+        : $"{Department} ({DepartmentCode})";
     public string UcJobCode { get; set; } = "";
     public string? SalaryGrade { get; set; }
     public string? FlsaStatus { get; set; }

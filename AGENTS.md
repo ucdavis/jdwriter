@@ -114,7 +114,9 @@ author, notes to HR or audit trail, and working from it copies it as the reader'
 
 **Department codes** (decided 2026-12-10). A JD's department carries its UCPath code
 (`AuthoredJd.DepartmentCode`; the corpus's `DepartmentCode`). On the build, picking a known
-department fills its code and a known code fills its department. One code is one department however
+department fills its code and a known code fills its department. The code is part of the JD wherever it goes:
+the page and print, the Word file, the Markdown, the WFM handoff (`position.departmentCode`), a
+shared JD, and the Vacancy Request Form, where the two fields fill each other the same way. One code is one department however
 its name is spelled: the department list merges on it first (`Departments.MergeWithCodes`), and so
 does department-template grouping.
 

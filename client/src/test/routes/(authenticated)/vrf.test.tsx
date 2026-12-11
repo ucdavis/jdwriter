@@ -153,6 +153,27 @@ describe('the vacancy request form', () => {
     expect(department).toHaveValue('A Unit Not Listed');
   });
 
+  it('fills the department code and the department from each other', async () => {
+    const user = userEvent.setup();
+    renderRoute({ initialPath: '/vrf' });
+    const department = await screen.findByLabelText(/^Department name/);
+    const code = screen.getByLabelText(/^Department code/);
+
+    await user.type(department, 'Plant Pathology');
+    await waitFor(() => expect(code).toHaveValue('030300'));
+
+    await user.clear(code);
+    await user.type(code, '030045');
+    expect(department).toHaveValue('Animal Science');
+  });
+
+  it('carries the department code from a finished JD', async () => {
+    testServer.use(http.get('/api/jds/12', () => HttpResponse.json(finished({ departmentCode: '030003' }))));
+    renderRoute({ initialPath: '/vrf?jd=12' });
+
+    await waitFor(async () => expect(await screen.findByLabelText(/^Department code/)).toHaveValue('030003'));
+  });
+
   it('asks only what applies: the vacated date for a backfill, the funding question for a contract', async () => {
     const user = userEvent.setup();
     renderRoute({ initialPath: '/vrf' });

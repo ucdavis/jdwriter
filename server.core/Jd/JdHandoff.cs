@@ -61,6 +61,9 @@ public sealed class HandoffPosition
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
 
+    /// <summary>The department's UCPath code; "" when the author gave none. Added in v1 (additive).</summary>
+    public string DepartmentCode { get; set; } = "";
+
     /// <summary>Null when not stated. Added in v1 (additive).</summary>
     public bool? Supervises { get; set; }
 
@@ -97,6 +100,7 @@ public static class JdHandoffBuilder
             {
                 WorkingTitle = saved.WorkingTitle,
                 Department = saved.Department,
+                DepartmentCode = saved.DepartmentCode,
                 Supervises = saved.Supervises,
                 SupervisesCount = saved.SupervisesCount,
                 Leads = saved.Leads,
@@ -120,9 +124,9 @@ public static class JdHandoffBuilder
         md.Append("# ").AppendLine(saved.WorkingTitle.Length > 0 ? saved.WorkingTitle : saved.Title).AppendLine();
 
         var identity = new List<string>();
-        if (saved.Department.Length > 0)
+        if (saved.DepartmentLabel.Length > 0)
         {
-            identity.Add(saved.Department);
+            identity.Add(saved.DepartmentLabel);
         }
 
         identity.Add($"UC Job Code {saved.UcJobCode}");

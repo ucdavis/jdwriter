@@ -95,7 +95,8 @@ public static class VrfDocx
 
     private static string Position(VrfForm f)
     {
-        var parts = new[] { f.WorkingTitle, f.PayrollTitle.Length > 0 && f.JobCode.Length > 0 ? $"{f.PayrollTitle} ({f.JobCode})" : f.PayrollTitle, f.Department }
+        var parts = new[] { f.WorkingTitle, f.PayrollTitle.Length > 0 && f.JobCode.Length > 0 ? $"{f.PayrollTitle} ({f.JobCode})" : f.PayrollTitle,
+                f.DepartmentCode.Trim().Length > 0 && f.Department.Trim().Length > 0 ? $"{f.Department.Trim()} ({f.DepartmentCode.Trim()})" : f.Department }
             .Select(p => p.Trim())
             .Where(p => p.Length > 0)
             .Distinct();
