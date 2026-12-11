@@ -40,10 +40,11 @@ function RequestAccessPage() {
       <section className="w-full max-w-xl rounded-xl bg-base-100 p-6 shadow-sm sm:p-8">
         <img alt="" className="mb-4 h-16 w-16 rounded-xl" src={asset('icon-192.png')} />
         <h1 className="text-3xl font-bold">Request access to JDWriter</h1>
-        <p className="mt-3 text-base text-base-content/70">
-          JDWriter is open to approved users. You&apos;re signed in as{' '}
+        <p className="mt-3 text-base text-base-content/70" data-testid="access-intro">
+          JDWriter is in beta and open to approved users. You&apos;re signed in as{' '}
           <span className="font-semibold text-base-content">{user.name || user.email}</span>
-          {user.name && user.email ? ` (${user.email})` : ''}, which isn&apos;t on the list yet.
+          {user.name && user.email ? ` (${user.email})` : ''}, which isn&apos;t on the list yet. Send a request
+          below — access is usually granted within a day.
         </p>
 
         {askedAt ? (
@@ -52,7 +53,8 @@ function RequestAccessPage() {
               You asked on {askedAt.toLocaleDateString(undefined, { dateStyle: 'long' })}.
             </p>
             <p className="mt-1 text-base text-base-content/70">
-              An administrator will review it. You can use JDWriter as soon as they approve — come back, or check again.
+              An administrator will review it, usually within a day. You can use JDWriter as soon as they approve —
+              come back, or check again.
             </p>
             <button className="btn btn-outline btn-sm mt-3" onClick={() => void checkAgain()} type="button">
               Check again

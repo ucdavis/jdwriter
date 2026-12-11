@@ -39,10 +39,14 @@ describe('the access allow-list', () => {
     expect(screen.queryByRole('link', { name: 'Classify' })).not.toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     expect(screen.getByText('New Person')).toBeInTheDocument();
+    // They're told it's a beta, and how long approval usually takes.
+    expect(screen.getByTestId('access-intro')).toHaveTextContent('JDWriter is in beta');
+    expect(screen.getByTestId('access-intro')).toHaveTextContent('access is usually granted within a day');
 
     await user.type(screen.getByRole('textbox', { name: /Who you are/ }), 'Plant Sciences, writing two JDs.');
     await user.click(screen.getByRole('button', { name: 'Request access' }));
     expect(await screen.findByTestId('access-asked')).toHaveTextContent('You asked on');
+    expect(screen.getByTestId('access-asked')).toHaveTextContent('usually within a day');
     expect(sent).toEqual([{ message: 'Plant Sciences, writing two JDs.' }]);
 
     await user.click(screen.getByRole('button', { name: 'Check again' }));
