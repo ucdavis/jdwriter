@@ -212,7 +212,7 @@ export const DescriptionClassifier = () => {
           ) : null}
         </div>
         <div className="mt-1">
-          <NoPersonalInfo lead="Classify uses AI to read and match what you paste or upload." />
+          <NoPersonalInfo lead="Classify uses AI to read and match what you paste or upload." removed="before-sending" />
         </div>
 
         {file ? (

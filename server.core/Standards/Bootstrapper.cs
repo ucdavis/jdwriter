@@ -344,7 +344,7 @@ public sealed class Bootstrapper : IBootstrapper
             EnvelopeSource = EnvelopeSource.Standard,
             Coverage = null,
             GeneratedNote = note ??
-                "Standard-derived — no JD corpus yet. Ingest JDs for this class to learn the real envelope.",
+                "Standard-derived — no JD corpus yet. Ingest JDs for this class to learn its envelope.",
         };
 
         // Fixed attributes come from the standard, with the title reference as the grade fallback.

@@ -121,7 +121,7 @@ function AnalyticsContent() {
           <section>
             <h3 className="text-base font-semibold">Envelope match across classes</h3>
             <p className="mt-1 text-sm text-base-content/70">
-              Classes by the share of their real JDs at least 90% covered by the envelope.
+              Classes by the share of their JDs at least 90% covered by the envelope.
             </p>
             <BarList
               data={classes.envelopeMatch.map((b) => ({ key: b.label, label: b.label, value: b.classes }))}

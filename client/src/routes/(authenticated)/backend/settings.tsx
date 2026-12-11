@@ -232,7 +232,7 @@ function PackagePanel() {
         Everything built here, in one file: every envelope and class in full, the job codes and which
         are active, the standards and match decisions, every job description with the original it was
         read from, and the envelope rules. Accounts, admins, the API key and authors&apos; saved JDs
-        stay behind. It holds real job descriptions, so keep the file somewhere protected — or export
+        stay behind. It holds the job descriptions themselves, so keep the file somewhere protected — or export
         it scrubbed for the test environment, which replaces position numbers, departments and file
         names and leaves the originals out.
       </p>
@@ -242,8 +242,8 @@ function PackagePanel() {
           {info.data.acceptsRealData && info.data.acceptsScrubbed
             ? 'both kinds (development).'
             : info.data.acceptsRealData
-              ? 'packages with real job descriptions only.'
-              : 'scrubbed packages only — real job descriptions belong in prod.'}
+              ? 'unscrubbed packages only.'
+              : 'scrubbed packages only — unscrubbed job descriptions belong in prod.'}
         </p>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">

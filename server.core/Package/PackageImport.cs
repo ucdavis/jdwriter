@@ -116,7 +116,7 @@ public sealed class PackageImporter
         }
         catch (PackageTooLargeException)
         {
-            throw new PackageRefusedException("This file is larger than any real package; it was not read.");
+            throw new PackageRefusedException("This file is larger than any package JDWriter makes; it was not read.");
         }
 
         if (package is null || package.Format != EnvironmentPackage.FormatName)
@@ -133,13 +133,13 @@ public sealed class PackageImporter
         if (!package.Scrubbed && !_options.AcceptsRealData)
         {
             throw new PackageRefusedException(
-                "This package holds real job descriptions, and this environment takes only scrubbed packages. Export it with “Export scrubbed (for test)”.");
+                "This package isn't scrubbed, and this environment takes only scrubbed packages. Export it with “Export scrubbed (for test)”.");
         }
 
         if (package.Scrubbed && !_options.AcceptsScrubbed)
         {
             throw new PackageRefusedException(
-                "This package is scrubbed for testing, and this environment holds real job descriptions. Export it without scrubbing.");
+                "This package is scrubbed for testing, and this environment holds unscrubbed job descriptions. Export it without scrubbing.");
         }
 
         return package;

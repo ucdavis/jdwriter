@@ -1,7 +1,7 @@
 import { AdminOnly } from '@/shared/ui/AppShell.tsx';
 import { usePageTitle } from '@/shared/ui/usePageTitle.ts';
 import { isAdmin } from '@/queries/user.ts';
-import { Badge, Card, Eyebrow, Note, PageHeader } from '@/shared/ui/primitives.tsx';
+import { Badge, Card, Eyebrow, NoPersonalInfo, Note, PageHeader } from '@/shared/ui/primitives.tsx';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { messageOf } from '@/features/browse/NlIntake.tsx';
 import { misfitsQueryOptions, useMisfits } from '@/queries/classes.ts';
@@ -52,9 +52,12 @@ function FitContent() {
     <>
       <PageHeader
         eyebrow="Back end · goodness of fit"
-        sub={`Real JDs whose responsibilities fall below ${threshold}% coverage of their assigned class standard. These are the positions most likely mis-slotted — check which class actually fits.`}
+        sub={`JDs whose responsibilities fall below ${threshold}% coverage of their assigned class standard. These are the positions most likely mis-slotted — check which class actually fits.`}
         title="Reclassification"
       />
+      <div className="-mt-4 mb-5">
+        <NoPersonalInfo lead="Suggesting a class and rewriting to fit send the JD to the AI." removed="when-added" />
+      </div>
 
       <div className="space-y-4">
         <Card className="p-5">

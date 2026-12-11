@@ -46,7 +46,7 @@ function CoverageContent() {
       <PageHeader
         back={{ label: 'Back to envelopes', to: '/backend' }}
         eyebrow="Back end · backwards coverage"
-        sub="How much of each real job description's responsibility time falls inside this class's standard categories."
+        sub="How much of each job description's responsibility time falls inside this class's standard categories."
         title="Coverage against the corpus"
       />
 

@@ -102,9 +102,25 @@ export const Note = ({
  * the AI provider, so nothing that identifies a person belongs in it. Quiet grey text, not a
  * warning box: it informs rather than alarms. `lead` says what the AI reads.
  */
-export const NoPersonalInfo = ({ lead }: { lead: string }) => (
-  <p className="text-sm text-base-content/70">
-    {lead} Please leave out personal information, such as names, employee IDs, emails or phone numbers.
+/** What the personal-details check (server: PersonalInfo) finds. It does not look for names inside sentences. */
+const RECOGNIZED =
+  'names in fields such as Employee Name, Incumbent or Reports to, a name beside an email, and email addresses, phone numbers and employee IDs';
+
+/**
+ * Beside everything that sends text to the AI. `removed` says what the personal-details check did,
+ * and only where it ran (asked 2026-12-10): `before-sending` for job descriptions uploaded, imported
+ * or pasted to be classified; `when-added` for JDs already in the corpus. Text an author types while
+ * writing (a build, a search, a vacancy request) is sent as written, so it gets the request alone.
+ */
+export const NoPersonalInfo = ({ lead, removed }: { lead: string; removed?: 'before-sending' | 'when-added' }) => (
+  <p className="text-sm text-base-content/70" data-testid="no-personal-info">
+    {lead}{' '}
+    {removed === 'when-added'
+      ? `Personal details we could recognize — ${RECOGNIZED} — were removed from each JD when it was added.`
+      : 'Please leave out personal information, such as names, employee IDs, emails or phone numbers.'}
+    {removed === 'before-sending'
+      ? ` Any we can recognize — ${RECOGNIZED} — are removed before anything is sent.`
+      : ''}
   </p>
 );
 

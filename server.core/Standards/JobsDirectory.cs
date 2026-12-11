@@ -280,7 +280,7 @@ public sealed class ManualStandards
 
         if (lists.Any(l => l.Count > MaxItems) || draft.Scope.Length > MaxText || lists.SelectMany(l => l).Any(i => i.Length > MaxText))
         {
-            throw new ArgumentException("This standard is larger than any real one; it was not saved.");
+            throw new ArgumentException("This standard is larger than any standard should be; it was not saved.");
         }
 
         static List<string> Clean(List<string> items) => [.. items.Select(i => i.Trim()).Where(i => i.Length > 0)];

@@ -74,9 +74,10 @@ describe('classify', () => {
   it('says plainly that Classify uses AI and that nothing personal belongs in it', async () => {
     renderRoute({ initialPath: '/classify' });
 
-    expect(await screen.findByText(/^Classify uses AI/)).toHaveTextContent(
-      /Please leave out personal information, such as names, employee IDs, emails or phone numbers\.$/
-    );
+    const note = await screen.findByText(/^Classify uses AI/);
+    expect(note).toHaveTextContent(/Please leave out personal information, such as names, employee IDs, emails or phone numbers\./);
+    // What the server's check removes from it, before it is sent.
+    expect(note).toHaveTextContent(/Any we can recognize — names in fields such as Employee Name, Incumbent or Reports to, .* — are removed before anything is sent\.$/);
     expect(screen.getByText(/AI reads it and matches it to a job class/)).toBeInTheDocument();
   });
 

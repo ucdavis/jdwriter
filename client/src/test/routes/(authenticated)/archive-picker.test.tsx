@@ -128,6 +128,8 @@ describe('working from one of the JDs the class was built from', () => {
     expect(preview).toHaveTextContent('70% Plant care');
     expect(preview).toHaveTextContent('Orders potting supplies.');
     expect(preview).not.toHaveTextContent('00000001');
+    // A JD already in the corpus was cleaned when it was added.
+    expect(within(screen.getByRole('dialog')).getByTestId('no-personal-info')).toHaveTextContent(/were removed from each JD when it was added\.$/);
 
     expect(screen.queryByTestId('titles-only')).not.toBeInTheDocument();
 

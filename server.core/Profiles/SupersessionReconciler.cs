@@ -151,7 +151,7 @@ public sealed class SupersessionReconciler : ISupersessionReconciler
                         // the successor's.
                         profile.GeneratedNote =
                             $"Built from the standard for {item.Title} ({item.Code}) before it was superseded by "
-                            + $"{item.SuccessorCode}. Ingest JDs for this class to learn the real envelope.";
+                            + $"{item.SuccessorCode}. Ingest JDs for this class to learn its envelope.";
                     }
 
                     foreach (var a in authored)
