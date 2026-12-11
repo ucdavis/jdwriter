@@ -148,7 +148,7 @@ export const FinalJd = ({
             <div>
               <h2 className="text-2xl font-bold">{result.workingTitle}</h2>
               <div className="mt-0.5 text-base text-base-content/70">
-                {result.department ? `${result.department} · ` : ''}UC Job Code{' '}
+                {result.department ? `${result.department}${result.departmentCode ? ` (${result.departmentCode})` : ''} · ` : ''}UC Job Code{' '}
                 <span className="tnum">{result.ucJobCode}</span>
               </div>
             </div>

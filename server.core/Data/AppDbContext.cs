@@ -393,6 +393,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
             e.Property(x => x.Title).HasMaxLength(TitleLen);
             e.Property(x => x.WorkingTitle).HasMaxLength(TitleLen);
             e.Property(x => x.Department).HasMaxLength(TitleLen);
+            e.Property(x => x.DepartmentCode).HasMaxLength(CodeLen);
             e.Property(x => x.UcJobCode).HasMaxLength(CodeLen);
             e.Property(x => x.SalaryGrade).HasMaxLength(100);
             e.Property(x => x.FlsaStatus).HasMaxLength(60);

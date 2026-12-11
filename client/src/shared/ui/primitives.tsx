@@ -193,11 +193,18 @@ export const Fact = ({
 const listId = (label: string) => `${label.toLowerCase().replaceAll(/[^\da-z]+/g, '-')}-suggestions`;
 
 /** Type-ahead choices for an input, through the browser's own list: free text still allowed. */
-export const Suggestions = ({ id, values }: { id: string; values: string[] }) => (
+/** A suggestion: its text, or its text with a label shown beside it (a code with its department's name). */
+export type Suggestion = string | { label: string; value: string };
+
+export const Suggestions = ({ id, values }: { id: string; values: Suggestion[] }) => (
   <datalist id={id}>
-    {values.map((v) => (
-      <option key={v} value={v} />
-    ))}
+    {values.map((v) =>
+      typeof v === 'string' ? (
+        <option key={v} value={v} />
+      ) : (
+        <option key={v.value} label={v.label} value={v.value} />
+      )
+    )}
   </datalist>
 );
 
@@ -215,7 +222,7 @@ export const Field = ({
   /** Marked in the label and on the input; the caller decides what it blocks. */
   required?: boolean;
   /** Offered as the author types; anything else may still be entered. */
-  suggestions?: string[];
+  suggestions?: Suggestion[];
   value: string;
 }) => (
   <label className="block">

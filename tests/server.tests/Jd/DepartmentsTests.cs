@@ -43,7 +43,7 @@ public class DepartmentsTests
 
         await db.SaveChangesAsync();
 
-        (await Departments.ListAsync(db)).Should().Equal("Animal Science", "Plant Sciences");
+        (await Departments.ListAsync(db)).Select(d => d.Name).Should().Equal("Animal Science", "Plant Sciences");
     }
 
     [Theory]
@@ -117,7 +117,7 @@ public class DepartmentsTests
         db.AuthoredJds.Add(new AuthoredJd { ClassProfileId = 1, Title = "Lab Ast 1", Department = "Ask jdoe@example.edu", Status = AuthoredJdStatus.Ready });
         await db.SaveChangesAsync();
 
-        (await Departments.ListAsync(db)).Should().Equal("Plant Pathology");
+        (await Departments.ListAsync(db)).Select(d => d.Name).Should().Equal("Plant Pathology");
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class DepartmentsTests
 
         await db.SaveChangesAsync();
 
-        (await Departments.ListAsync(db)).Should().Equal("Plant Pathology", "Viticulture and Enology");
+        (await Departments.ListAsync(db)).Select(d => d.Name).Should().Equal("Plant Pathology", "Viticulture and Enology");
     }
 
     [Fact]
@@ -142,5 +142,39 @@ public class DepartmentsTests
             .Should().Equal("Plant Sciences");
         Departments.Merge([], [("Wildlife Fisheries Biolgy", 1), ("Wildlife and Fisheries Biology", 3)])
             .Should().Equal("Wildlife and Fisheries Biology");
+    }
+
+    [Fact]
+    public void One_code_is_one_department_however_its_name_is_spelled()
+    {
+        var list = Departments.MergeWithCodes(
+            [("PLANT SCIENCES", "030003", 40), ("Plant Science Dept", "030003", 2), ("ANIMAL SCIENCE", "030045", 9)],
+            [("Plnt Sciences (greenhouse)", "030003", 3), ("Entomology", "", 2), ("plant sciences", "", 1), ("New Unit", "039999", 1)]);
+
+        list.Should().Equal(
+            new DepartmentOption("Animal Science", "030045"),
+            new DepartmentOption("Entomology", ""),
+            new DepartmentOption("New Unit", "039999"),
+            new DepartmentOption("Plant Sciences", "030003"));
+    }
+
+    [Fact]
+    public void Two_codes_stay_two_departments()
+    {
+        var list = Departments.MergeWithCodes([("PLANT SCIENCES", "030003", 4), ("PLANT SCIENCES", "030004", 1)], []);
+
+        list.Select(d => d.Code).Should().Equal("030003", "030004");
+    }
+
+    [Fact]
+    public async Task The_list_carries_each_department_s_code()
+    {
+        using var db = TestDbContextFactory.CreateInMemory();
+        db.JobDescriptions.AddRange(
+            new JobDescription { SourceFile = "a", DepartmentName = "PLANT SCIENCES", DepartmentCode = "030003" },
+            new JobDescription { SourceFile = "b", DepartmentName = "PLANT SCI", DepartmentCode = "030003" });
+        await db.SaveChangesAsync();
+
+        (await Departments.ListAsync(db)).Should().Equal(new DepartmentOption("Plant Sciences", "030003"));
     }
 }

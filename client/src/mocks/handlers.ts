@@ -3,6 +3,7 @@ import { delay, http, HttpResponse } from 'msw';
 import type {
   ArchiveResponse,
   DepartmentGroupsResponse,
+  DepartmentOption,
   DepartmentTemplateInfo,
   AnalyticsReport,
   StandardsUploadResponse,
@@ -508,7 +509,14 @@ export const handlers = [
   }),
 
   http.get('/api/build/departments', () =>
-    HttpResponse.json({ departments: ['Animal Science', 'Entomology/Nematology', 'Plant Pathology', 'Plant Sciences'] })
+    HttpResponse.json<{ departments: DepartmentOption[] }>({
+      departments: [
+        { code: '030045', name: 'Animal Science' },
+        { code: '030302', name: 'Entomology/Nematology' },
+        { code: '030300', name: 'Plant Pathology' },
+        { code: '030003', name: 'Plant Sciences' },
+      ],
+    })
   ),
 
   http.post('/api/build/check', async ({ request }) => {

@@ -19,12 +19,19 @@ namespace Server.Core.Jd;
 /// private and unchecked. A name that holds a personal detail (<see cref="Ingest.PersonalInfo"/>) is
 /// left out, and only the most used typed names are compared, because the comparison is quadratic.
 ///
+/// Each department carries its UCPath code where one is known (decided 2026-12-10): a code is one
+/// department however its name is spelled, so it is the first thing the list merges on, and the
+/// build fills one field from the other.
+///
 /// UCPath writes names in capitals and abbreviated ("ENTOMOLOGY/NEMATOLOGY"), and authors sometimes
 /// type all lower case; both are offered in readable case. Before a name is added it is compared
 /// with the names already listed (<see cref="Same"/>), the way job titles are matched, so "Dept. of
 /// Plant Patholgy" typed once beside "PLANT PATHOLOGY" doesn't become a second entry. An author may
 /// still type a department the list doesn't have.
 /// </summary>
+/// <summary>A department to pick: its name, and its UCPath code when one is known ("" otherwise).</summary>
+public sealed record DepartmentOption(string Name, string Code);
+
 public static partial class Departments
 {
     /// <summary>Abbreviations that stay in capitals.</summary>
@@ -76,25 +83,85 @@ public static partial class Departments
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NonWord();
 
-    public static async Task<List<string>> ListAsync(AppDbContext db, CancellationToken ct = default)
+    /// <summary>
+    /// Every department, once, with its UCPath code where one is known (decided 2026-12-10): the
+    /// build fills the code from the department picked, and the department from a code typed.
+    /// </summary>
+    public static async Task<List<DepartmentOption>> ListAsync(AppDbContext db, CancellationToken ct = default)
     {
         var corpus = await db.JobDescriptions
             .Where(j => j.DepartmentName != "")
-            .GroupBy(j => j.DepartmentName)
-            .Select(g => new { Name = g.Key, Count = g.Count() })
+            .GroupBy(j => new { j.DepartmentName, j.DepartmentCode })
+            .Select(g => new { g.Key.DepartmentName, g.Key.DepartmentCode, Count = g.Count() })
             .ToListAsync(ct);
 
         var typed = await db.AuthoredJds
             .Where(j => j.Department != "" && j.Status == AuthoredJdStatus.Ready)
-            .GroupBy(j => j.Department)
-            .Select(g => new { Name = g.Key, Count = g.Count() })
+            .GroupBy(j => new { j.Department, j.DepartmentCode })
+            .Select(g => new { g.Key.Department, g.Key.DepartmentCode, Count = g.Count() })
             .OrderByDescending(g => g.Count)
             .Take(MaxTyped)
             .ToListAsync(ct);
 
-        return Merge(
-            corpus.Where(c => !Personal(c.Name)).Select(c => (c.Name, c.Count)),
-            typed.Where(t => !Personal(t.Name)).Select(t => (t.Name, t.Count)));
+        return MergeWithCodes(
+            corpus.Where(c => !Personal(c.DepartmentName)).Select(c => (c.DepartmentName, c.DepartmentCode ?? "", c.Count)),
+            typed.Where(t => !Personal(t.Department)).Select(t => (t.Department, t.DepartmentCode ?? "", t.Count)));
+    }
+
+    /// <summary>
+    /// One entry per department. A code is one department however its name is spelled, so names
+    /// that share a code become one entry: the corpus's (UCPath's) spelling, else the most used one
+    /// authors typed. Names with no code are merged by name (<see cref="Merge"/>), and dropped when
+    /// they are the same department as one with a code. Two codes stay two departments.
+    /// </summary>
+    public static List<DepartmentOption> MergeWithCodes(
+        IEnumerable<(string Name, string Code, int Count)> corpus, IEnumerable<(string Name, string Code, int Count)> typed)
+    {
+        var all = corpus.Select(c => (c.Name, Code: c.Code.Trim(), c.Count, FromCorpus: true))
+            .Concat(typed.Select(t => (t.Name, Code: t.Code.Trim(), t.Count, FromCorpus: false)))
+            .ToList();
+
+        var kept = new List<(DepartmentOption Option, List<string> Words)>();
+        foreach (var byCode in all.Where(a => a.Code.Length > 0).GroupBy(a => a.Code, StringComparer.OrdinalIgnoreCase))
+        {
+            var spellings = byCode
+                .GroupBy(a => (a.Name, a.FromCorpus))
+                .Select(g => (g.Key.Name, g.Key.FromCorpus, Count: g.Sum(a => a.Count)))
+                .Select(a => (Readable: Readable(a.Name), a.FromCorpus, a.Count))
+                .Where(a => a.Readable.Length > 0)
+                .OrderByDescending(a => a.FromCorpus)
+                .ThenByDescending(a => a.Count)
+                // A tie goes to the fuller spelling: "Plant Sciences" over "Plant Sci".
+                .ThenByDescending(a => a.Readable.Length)
+                .ThenBy(a => a.Readable, StringComparer.Ordinal)
+                .ToList();
+            if (spellings.Count == 0)
+            {
+                continue;
+            }
+
+            var name = spellings[0].Readable;
+            kept.Add((new DepartmentOption(name, byCode.Key), Words(name)));
+        }
+
+        var uncoded = Merge(
+            all.Where(a => a.Code.Length == 0 && a.FromCorpus).Select(a => (a.Name, a.Count)),
+            all.Where(a => a.Code.Length == 0 && !a.FromCorpus).Select(a => (a.Name, a.Count)));
+        foreach (var name in uncoded)
+        {
+            var words = Words(name);
+            if (!kept.Any(k => Same(k.Words, words)))
+            {
+                kept.Add((new DepartmentOption(name, ""), words));
+            }
+        }
+
+        return
+        [
+            .. kept.Select(k => k.Option)
+                .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(o => o.Code, StringComparer.Ordinal),
+        ];
     }
 
     /// <summary>Typed names compared at most: about 25 ms of comparing, where hundreds are expected.</summary>

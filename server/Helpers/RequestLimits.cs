@@ -33,10 +33,14 @@ public static class RequestLimits
     public static string? IntakeRequest(string text) =>
         text.Length > IntakeRequestChars ? $"Keep the description under {IntakeRequestChars:N0} characters." : null;
 
+    /// <summary>A UCPath department code is six digits; the column holds twenty.</summary>
+    private const int DepartmentCodeChars = 20;
+
     public static string? Build(BuildRequest b)
     {
         var lists = new[] { b.KeptCerts, b.KeptEducation, b.KeptWorkExperience, b.KeptMinKSA, b.KeptPrefKSA, b.KeptWorkEnvironment, b.AddedItems };
-        if (b.WorkingTitle.Length > TitleChars || b.Department.Length > TitleChars || b.Notes.Length > NotesChars
+        if (b.WorkingTitle.Length > TitleChars || b.Department.Length > TitleChars || b.DepartmentCode.Length > DepartmentCodeChars
+            || b.Notes.Length > NotesChars
             || (b.JobSummary ?? "").Length > SummaryChars
             || b.KeptResponsibilities.Count > Functions
             || b.KeptResponsibilities.Any(r => r.Duties.Count > DutiesPerFunction || r.FunctionName.Length > TitleChars)

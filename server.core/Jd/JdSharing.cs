@@ -163,6 +163,7 @@ public static class JdSharing
             Title = a.Title,
             WorkingTitle = Clean(a.WorkingTitle),
             Department = Clean(a.Department),
+            DepartmentCode = a.DepartmentCode,
             UcJobCode = a.UcJobCode,
             SalaryGrade = a.SalaryGrade,
             FlsaStatus = a.FlsaStatus,

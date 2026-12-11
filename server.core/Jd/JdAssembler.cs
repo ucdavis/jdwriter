@@ -20,6 +20,9 @@ public sealed class BuildInputs
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
 
+    /// <summary>The department's UCPath code ("030003"), when the author gave or picked one.</summary>
+    public string DepartmentCode { get; set; } = "";
+
     /// <summary>Included functions: name, % time, and kept plus added duties.</summary>
     public List<JdKeyResponsibility> KeptResponsibilities { get; set; } = [];
 
@@ -346,6 +349,7 @@ public sealed class JdAssembler : IJdAssembler
         {
             WorkingTitle = inputs.WorkingTitle,
             Department = inputs.Department,
+            DepartmentCode = inputs.DepartmentCode,
             KeptResponsibilities = inputs.KeptResponsibilities,
             KeptCerts = inputs.KeptCerts,
             KeptEducation = inputs.KeptEducation,
@@ -925,6 +929,7 @@ public sealed class JdAssembler : IJdAssembler
             Title = profile.Title,
             WorkingTitle = inputs.WorkingTitle.Length > 0 ? inputs.WorkingTitle : profile.Title,
             Department = inputs.Department,
+            DepartmentCode = inputs.DepartmentCode,
             UcJobCode = profile.UcJobCode,
             SalaryGrade = Consensus(profile, DistributionField.SalaryGrade),
             FlsaStatus = Consensus(profile, DistributionField.FlsaStatus),

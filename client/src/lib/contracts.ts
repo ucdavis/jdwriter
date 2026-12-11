@@ -343,6 +343,8 @@ export type BuildRequest = {
   /** The saved JD this build session already wrote; re-assembling updates it. */
   authoredJdId?: number | null;
   department: string;
+  /** The department's UCPath code, filled from the department picked or entered by the author. */
+  departmentCode: string;
   /** The department template being built from; every step reads its envelope. */
   departmentTemplateId?: number | null;
   /** The build screen as left, so the JD can be reopened and continued. */
@@ -421,6 +423,8 @@ export type AssembledJd = {
   /** Why the JD was or was not added to its class's corpus. */
   corpusNote: string;
   department: string;
+  /** The department's UCPath code, when known. */
+  departmentCode?: string;
   flsaStatus: string | null;
   /** Assembled straight from the envelope because nothing changed — no model call. */
   fromEnvelope: boolean;
@@ -1208,3 +1212,6 @@ export type DepartmentGroup = {
 };
 
 export type DepartmentGroupsResponse = { groups: DepartmentGroup[]; minJds: number };
+
+/** A department to pick: its name, and its UCPath code when one is known ('' otherwise). */
+export type DepartmentOption = { code: string; name: string };

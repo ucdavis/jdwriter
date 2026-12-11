@@ -129,6 +129,30 @@ export const BuildFlow = ({
   const buildRequest = () => ({ ...state.buildRequest(slug), departmentTemplateId: departmentTemplateId ?? null });
   // Suggestions only: if they can't be fetched, the department is typed as before.
   const departments = useQuery(departmentsQueryOptions());
+  const knownDepartments = departments.data ?? [];
+  const byName = (v: string) => knownDepartments.find((d) => d.name.toLowerCase() === v.trim().toLowerCase());
+  const byCode = (v: string) =>
+    v.trim() === '' ? undefined : knownDepartments.find((d) => d.code !== '' && d.code.toLowerCase() === v.trim().toLowerCase());
+  // Department and code fill each other (decided 2026-12-10): picking a known department fills its
+  // code, and a known code fills its department. A code that belonged to another department is
+  // cleared when the department changes; one the list doesn't know is the author's, and stays.
+  const pickDepartment = (v: string) => {
+    state.setDepartment(v);
+    const hit = byName(v);
+    const codeOf = byCode(state.departmentCode);
+    if (hit && hit.code !== '') {
+      state.setDepartmentCode(hit.code);
+    } else if (codeOf && codeOf.name.toLowerCase() !== v.trim().toLowerCase()) {
+      state.setDepartmentCode('');
+    }
+  };
+  const pickCode = (v: string) => {
+    state.setDepartmentCode(v);
+    const hit = byCode(v);
+    if (hit) {
+      state.setDepartment(hit.name);
+    }
+  };
   const saveDraft = useSaveDraft();
   const check = useEnvelopeCheck();
   const betterFit = useBetterFit();
@@ -312,7 +336,7 @@ export const BuildFlow = ({
 
           <Card className="p-5">
             <Eyebrow>Position details</Eyebrow>
-            <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_11rem]">
               <Field
                 label="Working title"
                 onChange={state.setWorkingTitle}
@@ -321,11 +345,18 @@ export const BuildFlow = ({
               />
               <Field
                 label="Department"
-                onChange={state.setDepartment}
+                onChange={pickDepartment}
                 placeholder="Start typing, e.g. Plant Pathology"
                 required
-                suggestions={departments.data}
+                suggestions={knownDepartments.map((d) => d.name)}
                 value={state.department}
+              />
+              <Field
+                label="Department code"
+                onChange={pickCode}
+                placeholder="e.g. 030003"
+                suggestions={knownDepartments.filter((d) => d.code !== '').map((d) => ({ label: d.name, value: d.code }))}
+                value={state.departmentCode}
               />
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
