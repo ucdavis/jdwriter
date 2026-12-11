@@ -343,7 +343,7 @@ public class WordJobDescriptionsTests
         var outcome = await documents.ImportAsync("a.docx", HrtmsExport(), DocxMime, null);
 
         outcome.Result.Should().Be("failed");
-        outcome.Error.Should().Contain("marked not active").And.Contain("Back end → Codes");
+        outcome.Error.Should().Contain("marked not active").And.Contain("Admin → Codes");
         (await db.JobDescriptions.AnyAsync()).Should().BeFalse();
         (await db.CodeActiveOverrides.SingleAsync()).IsActive.Should().BeFalse();
     }

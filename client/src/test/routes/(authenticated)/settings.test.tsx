@@ -264,7 +264,7 @@ describe('settings: admin whitelist', () => {
   });
 });
 
-describe('an author sees no back end', () => {
+describe('an author sees no admin area', () => {
   setupRouteTest();
 
   it('has no back-end link in the navigation', async () => {
@@ -272,7 +272,7 @@ describe('an author sees no back end', () => {
     renderRoute({ initialPath: '/' });
 
     await screen.findByText('Classify');
-    expect(screen.queryByText('Back end')).not.toBeInTheDocument();
+    expect(screen.queryByText('Admin')).not.toBeInTheDocument();
   });
 
   it('gets no link from the class page into the back-end standard view', async () => {
@@ -284,7 +284,7 @@ describe('an author sees no back end', () => {
     await user.click(await screen.findByLabelText('Show the job standard'));
     // The standard itself is for everyone; only the back-end view of it is not.
     expect(await screen.findByText(/Authoritative baseline/)).toBeInTheDocument();
-    expect(screen.queryByText(/Open the standard in the back end/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Open the standard in Admin/)).not.toBeInTheDocument();
   });
 
   it('while an admin does get that link', async () => {
@@ -292,7 +292,7 @@ describe('an author sees no back end', () => {
 
     const user = userEvent.setup();
     await user.click(await screen.findByLabelText('Show the job standard'));
-    await screen.findByText(/Open the standard in the back end/);
+    await screen.findByText(/Open the standard in Admin/);
   });
 
   it('settings page itself explains rather than failing', async () => {

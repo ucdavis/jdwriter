@@ -17,12 +17,12 @@ export const Route = createFileRoute('/(authenticated)/backend/descriptions/')({
 /* eslint-enable perfectionist/sort-objects */
 
 function JobDescriptionsPage() {
-  usePageTitle('Descriptions · Back end');
+  usePageTitle('Descriptions · Admin');
   const { q } = Route.useSearch();
   return (
     <AdminOnly>
       <PageHeader
-        eyebrow="Back end · inputs"
+        eyebrow="Admin · inputs"
         sub="The job descriptions every envelope is built from: add them, re-ingest the classes they change, and read any one of them."
         title="Descriptions"
       />

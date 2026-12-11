@@ -76,14 +76,14 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
             className="whitespace-nowrap text-base font-semibold text-white/75 hover:text-ucd-gold"
             to="/vrf"
           >
-            Vacancy request
+            Vacancy
           </Link>
           {isAdmin ? (
             <Link
               className="whitespace-nowrap text-base font-semibold text-white/75 hover:text-ucd-gold"
               to="/backend"
             >
-              Back end
+              Admin
               <OpenReports />
             </Link>
           ) : null}
@@ -115,7 +115,7 @@ export const AdminOnly = ({ children }: { children: ReactNode }) => {
       <div className="rounded-xl border border-base-300 bg-base-100 p-6">
         <h2 className="text-xl font-bold">Admin access required</h2>
         <p className="mt-2 text-base text-base-content/70">
-          This is the JDWriter back end — envelopes, reclassification review,
+          This is JDWriter&apos;s admin area — envelopes, reclassification review,
           ingest and settings. It is open to JDWriter admins only; ask an admin
           if you need access.
         </p>

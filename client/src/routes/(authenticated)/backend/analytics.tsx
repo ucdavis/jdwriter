@@ -19,7 +19,7 @@ export const Route = createFileRoute('/(authenticated)/backend/analytics')({
 });
 
 function AnalyticsPage() {
-  usePageTitle('Analytics · Back end');
+  usePageTitle('Analytics · Admin');
   return (
     <AdminOnly>
       <AnalyticsContent />
@@ -65,7 +65,7 @@ function AnalyticsContent() {
   return (
     <>
       <PageHeader
-        eyebrow="Back end · analytics"
+        eyebrow="Admin · analytics"
         sub="How JDWriter is being used, and how its classes are used and fit."
         title="Analytics"
       />

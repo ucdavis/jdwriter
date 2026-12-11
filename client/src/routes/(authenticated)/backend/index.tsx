@@ -102,7 +102,7 @@ const matches = (c: ClassSummary, q: string) => {
 };
 
 function BackendPage() {
-  usePageTitle('Envelopes · Back end');
+  usePageTitle('Envelopes · Admin');
   return (
     <AdminOnly>
       <EnvelopeIndex />
@@ -131,7 +131,7 @@ function EnvelopeIndex() {
   return (
     <>
       <PageHeader
-        eyebrow="Back end · averaging engine"
+        eyebrow="Admin · averaging engine"
         sub="Every class the engine has built, with its computed envelope and provenance. Add JDs under Descriptions; create classes from standards under Standards."
         title="Envelopes"
       />

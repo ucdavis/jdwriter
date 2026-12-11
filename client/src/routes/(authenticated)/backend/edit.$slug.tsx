@@ -18,7 +18,7 @@ export const Route = createFileRoute('/(authenticated)/backend/edit/$slug')({
 });
 
 function EditEnvelopePage() {
-  usePageTitle('Edit envelope · Back end');
+  usePageTitle('Edit envelope · Admin');
   const { slug } = Route.useParams();
   const { data: profile } = useClassProfile(slug);
 

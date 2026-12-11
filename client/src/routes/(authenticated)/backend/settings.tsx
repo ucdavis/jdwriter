@@ -44,12 +44,12 @@ export const Route = createFileRoute('/(authenticated)/backend/settings')({
 });
 
 function SettingsPage() {
-  usePageTitle('Settings · Back end');
+  usePageTitle('Settings · Admin');
   return (
     <AdminOnly>
       <PageHeader
-        eyebrow="Back end · settings"
-        sub="Who can reach the back end, the API key the app uses, and moving everything between environments. Everyone who signs in can author and classify."
+        eyebrow="Admin · settings"
+        sub="Who can reach Admin, the API key the app uses, and moving everything between environments. Everyone who signs in can author and classify."
         title="Settings"
       />
       <AccessPanel />

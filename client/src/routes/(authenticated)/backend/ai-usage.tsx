@@ -22,7 +22,7 @@ export const Route = createFileRoute('/(authenticated)/backend/ai-usage')({
 });
 
 function AiUsagePage() {
-  usePageTitle('AI usage · Back end');
+  usePageTitle('AI usage · Admin');
   return (
     <AdminOnly>
       <AiUsageContent />
@@ -78,7 +78,7 @@ function AiUsageContent() {
   return (
     <>
       <PageHeader
-        eyebrow="Back end · AI usage"
+        eyebrow="Admin · AI usage"
         sub="Who uses the AI and roughly what it costs, to spot a heavy user. Counts only — never what was sent or answered. Kept 30 days."
         title="AI usage"
       />

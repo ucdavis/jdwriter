@@ -28,7 +28,7 @@ export const Route = createFileRoute('/(authenticated)/backend/jds/$slug')({
  * is the target the envelope is designed around.
  */
 function CoveragePage() {
-  usePageTitle('Class coverage · Back end');
+  usePageTitle('Class coverage · Admin');
   return (
     <AdminOnly>
       <CoverageContent />
@@ -45,7 +45,7 @@ function CoverageContent() {
     <>
       <PageHeader
         back={{ label: 'Back to envelopes', to: '/backend' }}
-        eyebrow="Back end · backwards coverage"
+        eyebrow="Admin · backwards coverage"
         sub="How much of each job description's responsibility time falls inside this class's standard categories."
         title="Coverage against the corpus"
       />

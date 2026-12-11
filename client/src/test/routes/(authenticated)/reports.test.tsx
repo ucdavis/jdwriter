@@ -41,7 +41,7 @@ describe('the reports inbox', () => {
     renderRoute({ initialPath: '/backend/reports' });
 
     // The open count is on the Back end tab, said in full to a screen reader.
-    const nav = await screen.findByRole('navigation', { name: 'Back end' });
+    const nav = await screen.findByRole('navigation', { name: 'Admin' });
     expect(await within(nav).findByRole('link', { name: /^Reports\s*, 1 open report$/ })).toHaveAttribute('aria-current', 'page');
 
     const card = await screen.findByRole('article', { name: 'Report from Sam Lee' });

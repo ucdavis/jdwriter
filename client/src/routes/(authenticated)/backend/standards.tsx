@@ -26,12 +26,12 @@ export const Route = createFileRoute('/(authenticated)/backend/standards')({
 /* eslint-enable perfectionist/sort-objects */
 
 function StandardsPage() {
-  usePageTitle('Standards · Back end');
+  usePageTitle('Standards · Admin');
   const { open, q } = Route.useSearch();
   return (
     <AdminOnly>
       <PageHeader
-        eyebrow="Back end · inputs"
+        eyebrow="Admin · inputs"
         sub="The official UC job standards: load them, match them to job codes, retire superseded classes, and start envelopes for classes with a standard but no JDs yet."
         title="Standards"
       />

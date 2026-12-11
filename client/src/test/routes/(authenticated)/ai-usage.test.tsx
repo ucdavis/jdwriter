@@ -59,7 +59,7 @@ const heavy: AiUsageUserDetail = {
   userId: 2,
 };
 
-describe('back end: AI usage', () => {
+describe('admin: AI usage', () => {
   setupRouteTest();
 
   it('lists each person’s calls, tokens and estimated cost, and shows one person by step and by day', async () => {

@@ -27,7 +27,7 @@ const kindLabel = { Access: 'Access request', Bug: 'Something’s wrong', Questi
  * note what was done, resolve.
  */
 function ReportsPage() {
-  usePageTitle('Reports · Back end');
+  usePageTitle('Reports · Admin');
   const [filter, setFilter] = useState<ReportFilter>('open');
   const reports = useQuery(reportsQueryOptions(filter));
   const rows = reports.data?.reports ?? [];
@@ -35,7 +35,7 @@ function ReportsPage() {
   return (
     <AdminOnly>
       <PageHeader
-        eyebrow="Back end · support"
+        eyebrow="Admin · support"
         sub="Bug reports, requests and questions sent from “Report a problem” at the foot of every page, and requests to use JDWriter. They come here, not to CRU’s help desk."
         title="Reports"
       />

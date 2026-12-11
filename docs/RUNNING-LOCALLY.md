@@ -74,8 +74,8 @@ Sign in at <http://localhost:5173>. Local sign-in offers two fictional personas:
 
 | Persona | Roles | Use it to |
 |---|---|---|
-| **Sample User** | Author, Admin | reach every surface, including the back end |
-| **Basic User** | Author | check that the back end is hidden and the admin gates hold |
+| **Sample User** | Author, Admin | reach every surface, including Admin |
+| **Basic User** | Author | check that Admin is hidden and the admin gates hold |
 
 In development "sample" is whitelisted as an admin at startup. In a real environment admins come
 from `Admin__BootstrapLoginIds` (configuration) plus whoever is added on `/backend/settings`.

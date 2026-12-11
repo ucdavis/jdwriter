@@ -17,12 +17,12 @@ export const Route = createFileRoute('/(authenticated)/backend/codes')({
 /* eslint-enable perfectionist/sort-objects */
 
 function JobsPage() {
-  usePageTitle('Codes · Back end');
+  usePageTitle('Codes · Admin');
   const { code } = Route.useSearch();
   return (
     <AdminOnly>
       <PageHeader
-        eyebrow="Back end · inputs"
+        eyebrow="Admin · inputs"
         sub="Every UC job code, and what it's attached to: its class and its standard. Open a job to bootstrap it, or to add its standard by hand."
         title="Codes"
       />

@@ -34,7 +34,7 @@ export const BackendNav = () => {
     // shadow, not a border, so the active tab's underline can cover it without hanging 1px below
     // the bar — an overhang that made the bar scroll vertically.
     <nav
-      aria-label="Back end"
+      aria-label="Admin"
       className="-mx-1 mb-6 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-base-300)]"
     >
       {tabs.map((t) => (

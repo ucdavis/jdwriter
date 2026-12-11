@@ -19,7 +19,7 @@ export const Route = createFileRoute('/(authenticated)/backend/descriptions/$id'
 
 /** One job description from the corpus, whole, as it was parsed. */
 function JobDescriptionPage() {
-  usePageTitle('Job description · Back end');
+  usePageTitle('Job description · Admin');
   return (
     <AdminOnly>
       <JobDescriptionContent />

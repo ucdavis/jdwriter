@@ -135,7 +135,7 @@ function ClassPage() {
         <Card className="p-6">
           <p className="text-base text-base-content/70">
             This class has no envelope yet, so there is nothing to tailor. Ingest its JDs
-            or bootstrap it from an official standard on the back end first.
+            or bootstrap it from an official standard in Admin first.
           </p>
         </Card>
       )}
@@ -235,7 +235,7 @@ const EnvelopeOverview = ({
               params={{ slug: profile.slug }}
               to="/backend/standard/$slug"
             >
-              → Open the standard in the back end
+              → Open the standard in Admin
             </Link>
           ) : null}
         </div>
