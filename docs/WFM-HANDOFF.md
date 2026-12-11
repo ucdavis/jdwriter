@@ -92,6 +92,7 @@ HTML rendering, and no third-party scripts that have not been vetted.
   "position": {
     "workingTitle": "Greenhouse Tech",
     "department": "Plant Sciences",
+    "departmentCode": "030003",
     "supervises": false,
     "supervisesCount": null,
     "leads": true
@@ -125,6 +126,8 @@ What the fields guarantee:
 - **`keyResponsibilities[].pctTime`** sums to exactly 100. Only publishable JDs are handed off.
 - **`classification` is the UC job class.** `position.workingTitle` is the unit's name for the
   role.
+- **`position.departmentCode` is the department's UCPath code** (added within v1). It is `""` when
+  the author gave none, as on JDs saved before it.
 - **`position.supervises`, `supervisesCount` and `leads` are what the author stated** (added within
   v1; absent or null on JDs saved before them). Only a supervisor or manager class that isn't
   union-represented can have `supervises: true` — JDWriter refuses to assemble any other. `supervisesCount` is set only when `supervises` is true.

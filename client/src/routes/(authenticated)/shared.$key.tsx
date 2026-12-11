@@ -70,7 +70,12 @@ function SharedJdPage() {
 
       <Card className="p-6">
         <div data-testid="shared-jd">
-        {jd.department ? <div className="text-base text-base-content/70">{jd.department}</div> : null}
+        {jd.department ? (
+          <div className="text-base text-base-content/70">
+            {jd.department}
+            {jd.departmentCode ? ` (${jd.departmentCode})` : ''}
+          </div>
+        ) : null}
         {jd.summary ? <p className="mt-2 text-base leading-relaxed">{jd.summary}</p> : null}
 
         <div className="mt-6">

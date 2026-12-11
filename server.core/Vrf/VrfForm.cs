@@ -8,6 +8,9 @@ namespace Server.Core.Vrf;
 public sealed class VrfForm
 {
     public string Department { get; set; } = "";
+
+    /// <summary>The department's UCPath code, part of the JD wherever it goes (decided 2026-12-10).</summary>
+    public string DepartmentCode { get; set; } = "";
     public string Division { get; set; } = "";
     public string ActionRequested { get; set; } = "";
     public string FillMethod { get; set; } = "";
@@ -120,6 +123,7 @@ public static class VrfCatalog
     public static readonly Field[] Fields =
     [
         new("Position", "Department Name", f => f.Department, true),
+        new("Position", "Department Code", f => f.DepartmentCode, false),
         new("Position", "Division/School/College", f => f.Division, true),
         new("Request", "Action Requested", f => f.ActionRequested, true),
         new("Request", "How the role will be filled", f => f.FillMethod, true),

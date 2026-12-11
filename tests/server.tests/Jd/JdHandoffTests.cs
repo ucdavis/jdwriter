@@ -21,6 +21,7 @@ public class JdHandoffTests
         Title = "Lab Ast 1",
         WorkingTitle = "Greenhouse Tech",
         Department = "Plant Sciences",
+        DepartmentCode = "030003",
         UcJobCode = "009605",
         SalaryGrade = "Grade 3",
         FlsaStatus = "Non-Exempt",
@@ -61,6 +62,8 @@ public class JdHandoffTests
         classification.GetProperty("ucJobCode").GetString().Should().Be("009605");
         classification.GetProperty("title").GetString().Should().Be("Lab Ast 1");
         root.GetProperty("position").GetProperty("workingTitle").GetString().Should().Be("Greenhouse Tech");
+        root.GetProperty("position").GetProperty("department").GetString().Should().Be("Plant Sciences");
+        root.GetProperty("position").GetProperty("departmentCode").GetString().Should().Be("030003");
 
         var jd = root.GetProperty("jd");
         jd.GetProperty("keyResponsibilities")[0].GetProperty("pctTime").GetInt32().Should().Be(70);
@@ -83,7 +86,7 @@ public class JdHandoffTests
         JdHandoffBuilder.Markdown(Saved()).Should().Be("""
             # Greenhouse Tech
 
-            Plant Sciences · UC Job Code 009605 · Lab Ast 1
+            Plant Sciences (030003) · UC Job Code 009605 · Lab Ast 1
 
             Salary Grade: Grade 3 · FLSA: Non-Exempt
 

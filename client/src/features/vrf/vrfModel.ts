@@ -18,6 +18,8 @@ export type VrfForm = {
   criticalRole: string;
   dateVacated: string;
   department: string;
+  /** The department's UCPath code; it and the department fill each other, as on the build. */
+  departmentCode: string;
   directReports: string;
   division: string;
   executiveApprover: string;
@@ -60,6 +62,7 @@ export const emptyVrf = (): VrfForm => ({
   criticalRole: '',
   dateVacated: '',
   department: '',
+  departmentCode: '',
   directReports: '',
   division: CAES,
   executiveApprover: '',
@@ -212,6 +215,7 @@ export const missingFields = (f: VrfForm) => REQUIRED.filter((r) => (r.applies?.
 export const fromJd = (jd: SavedJd): Partial<VrfForm> => ({
   bargainingUnit: jd.bargainingUnit ?? '',
   department: jd.department,
+  departmentCode: jd.departmentCode ?? '',
   directReports: jd.supervises && jd.supervisesCount ? String(jd.supervisesCount) : '',
   jobCode: jd.ucJobCode,
   payrollTitle: jd.title,

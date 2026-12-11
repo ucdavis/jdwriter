@@ -1094,6 +1094,7 @@ export type SavedJd = AssembledJd & {
 export type SharedJdPreview = {
   classTitle: string;
   department: string;
+  departmentCode?: string;
   responsibilities: Array<{ duties: string[]; functionName: string; pct: number }>;
   sections: Array<{ items: string[]; label: string }>;
   slug: string;

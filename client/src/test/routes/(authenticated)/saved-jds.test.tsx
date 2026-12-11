@@ -113,6 +113,13 @@ describe('saved JDs', () => {
     expect(screen.getByText('Supports greenhouse research.')).toBeInTheDocument();
   });
 
+  it('names the department with its code', async () => {
+    testServer.use(http.get('/api/jds/:id', () => HttpResponse.json(saved({ departmentCode: '030003' }))));
+    renderRoute({ initialPath: '/jds/7' });
+
+    expect(await screen.findByText(/^Plant Sciences \(030003\) · UC Job Code/)).toBeInTheDocument();
+  });
+
   it('labels the JD, on screen and in print, as written with the help of AI', async () => {
     testServer.use(http.get('/api/jds/:id', () => HttpResponse.json(saved())));
     renderRoute({ initialPath: '/jds/7' });

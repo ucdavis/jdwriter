@@ -14,6 +14,7 @@ public sealed class SharedJdPreview
     public string UcJobCode { get; set; } = "";
     public string WorkingTitle { get; set; } = "";
     public string Department { get; set; } = "";
+    public string DepartmentCode { get; set; } = "";
     public string Summary { get; set; } = "";
     public List<SharedJdResponsibility> Responsibilities { get; set; } = [];
     public List<SharedJdSection> Sections { get; set; } = [];
@@ -125,6 +126,7 @@ public static class JdSharing
             UcJobCode = a.UcJobCode,
             WorkingTitle = Clean(a.WorkingTitle.Length > 0 ? a.WorkingTitle : a.Title),
             Department = Clean(a.Department),
+            DepartmentCode = a.DepartmentCode,
             Summary = Clean(a.JobSummary),
             Responsibilities =
             [
