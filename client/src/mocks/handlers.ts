@@ -3,7 +3,7 @@ import { delay, http, HttpResponse } from 'msw';
 import type {
   ArchiveResponse,
   DepartmentGroupsResponse,
-  DepartmentTemplatesResponse,
+  DepartmentTemplateInfo,
   AnalyticsReport,
   StandardsUploadResponse,
   SecurityStatus,
@@ -135,6 +135,27 @@ const mockKeyStatus = {
   provider: 'anthropic',
 } satisfies Partial<ApiKeyStatus>;
 
+/**
+ * One class as /api/classes/:slug returns it. ?dept=<id> reads a department template: here the
+ * class's own envelope under the template's name. `templates` are the department templates the
+ * class offers (none unless a test gives some).
+ */
+export const mockClassProfile = (slug: string, request: Request, templates: DepartmentTemplateInfo[] = []) => {
+  const profile = profileOf(slug);
+  if (!profile) {
+    return HttpResponse.json({ message: 'No such class.' }, { status: 404 });
+  }
+  const dept = Number(new URL(request.url).searchParams.get('dept')) || null;
+  return HttpResponse.json<ClassProfileResponse>({
+    ...strip(profile),
+    departmentTemplate: dept
+      ? (templates.find((t) => t.id === dept) ?? { id: dept, jdCount: 6, label: 'Med: Int Med Cardiology', unitName: 'UC Davis Health' })
+      : null,
+    departmentTemplates: templates,
+    standard: profile.slug === STANDARD_SLUG ? sampleStandard : null,
+  });
+};
+
 export const handlers = [
   http.get('/api/jds', () =>
     HttpResponse.json<SavedJdListResponse>({
@@ -244,24 +265,8 @@ export const handlers = [
   // No archived JDs by default: the builder opens on the envelope with no picker.
   http.get('/api/classes/:slug/archive', () => HttpResponse.json<ArchiveResponse>({ jds: [] })),
 
-  http.get('/api/classes/:slug', ({ params, request }) => {
-    const profile = profileOf(String(params.slug));
-    if (!profile) {
-      return HttpResponse.json({ message: 'No such class.' }, { status: 404 });
-    }
-    // ?dept=<id>: a department template's envelope in place of the class's (here, the class's own, renamed).
-    const dept = Number(new URL(request.url).searchParams.get('dept')) || null;
-    return HttpResponse.json<ClassProfileResponse>({
-      ...strip(profile),
-      departmentTemplate: dept
-        ? { id: dept, jdCount: 6, label: 'Med: Int Med Cardiology', unitName: 'UC Davis Health' }
-        : null,
-      standard: profile.slug === STANDARD_SLUG ? sampleStandard : null,
-    });
-  }),
+  http.get('/api/classes/:slug', ({ params, request }) => mockClassProfile(String(params.slug), request)),
 
-  // No department templates by default; the Department JDs page shows its empty state.
-  http.get('/api/departments', () => HttpResponse.json<DepartmentTemplatesResponse>({ units: [] })),
   http.get('/api/admin/department-templates', () =>
     HttpResponse.json<DepartmentGroupsResponse>({ groups: [], minJds: 4 })
   ),

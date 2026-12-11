@@ -147,6 +147,8 @@ export type ClassProfileResponse = SiteInfo & {
   customizationTarget?: number;
   /** Set when the envelope is a department template's (?dept=), not the class's own. */
   departmentTemplate?: DepartmentTemplateInfo | null;
+  /** The class's department templates, by unit (Med first), then department. */
+  departmentTemplates?: DepartmentTemplateInfo[];
   envelope: JobEnvelope | null;
   envelopeSource: EnvelopeSource | null;
   flsaStatus: Distribution;
@@ -1184,24 +1186,6 @@ export type ApiKeyStatus = {
 export type ApiError = { message: string };
 
 // ---------------------------------------------------------------- department templates
-
-/** The "Department JDs" section: every department template, by unit (Med first), then department. */
-export type DepartmentTemplatesResponse = {
-  units: Array<{
-    businessUnit: string;
-    templates: Array<{
-      classTitle: string;
-      department: string;
-      id: number;
-      jdCount: number;
-      label: string;
-      slug: string;
-      ucJobCode: string;
-    }>;
-    unit: string;
-    unitName: string;
-  }>;
-};
 
 /** One department of one unit within one class, for the back end. */
 export type DepartmentGroup = {

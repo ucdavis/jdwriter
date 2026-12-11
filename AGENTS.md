@@ -114,10 +114,13 @@ author, notes to HR or audit trail, and working from it copies it as the reader'
 
 **Department templates** (decided 2026-12-10). A department's own version of a class's
 envelope (`DepartmentTemplate`), built only from one department of one business unit's JDs in the
-class — for UC Davis Health especially, where licenses differ by department. A group qualifies with
+class — for UC Davis Health especially, where licenses differ by department. Health's departments
+name their unit at the head ("MED: Int Med Cardiology") while the business unit doesn't say so, so
+a prefix wins (`DepartmentTemplates.Split`). A group qualifies with
 more than three JDs (`DepartmentTemplates.MinJds`); an admin builds each one from Back end →
 Departments, and rebuilds it when more JDs come in (a class rebuild does not rebuild them). Authors
-find them under Department JDs, grouped by unit, Med first. Only the envelope differs: grade, FLSA,
+find a class's templates on its page, below how many JDs its envelope was built from, by unit,
+Med first — there is no separate section (decided 2026-12-10). Only the envelope differs: grade, FLSA,
 union and every other fixed attribute stay the class's. Every build step reads the template's
 envelope when the request names it (`BuildRequest.DepartmentTemplateId`); a template of another
 class is refused, never swapped for the class's. The envelope is kept as JSON and cleaned of

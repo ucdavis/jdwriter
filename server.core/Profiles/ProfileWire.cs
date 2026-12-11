@@ -148,6 +148,12 @@ public sealed class ClassProfileView
     /// </summary>
     public DepartmentTemplateWire? DepartmentTemplate { get; set; }
 
+    /// <summary>
+    /// The class's department templates, by unit — Med first — then department: offered on the class
+    /// page, below how many JDs the envelope was built from (decided 2026-12-10).
+    /// </summary>
+    public List<DepartmentTemplateWire> DepartmentTemplates { get; set; } = [];
+
     public DistributionWire SalaryGrade { get; set; } = new();
     public DistributionWire FlsaStatus { get; set; } = new();
     public DistributionWire UnionCode { get; set; } = new();

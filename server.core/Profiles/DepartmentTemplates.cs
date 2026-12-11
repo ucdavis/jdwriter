@@ -90,7 +90,9 @@ public sealed class DepartmentGroup
 /// class's JDs qualify, building a template from one, and putting a template's envelope in place of
 /// the class's for a build.
 ///
-/// A group is one department of one business unit within one class. Departments are matched the way
+/// A group is one department of one unit within one class. The unit is the one a department names
+/// at its head ("MED: Int Med Cardiology" is Med — Health's departments say so there, not in their
+/// business unit), else the business unit stated. Departments are matched the way
 /// the department list matches them (<see cref="Departments.Same(string, string)"/>), so "INT MED
 /// CARDIOLOGY" and "Int Med Cardiology" are one group. A JD that states no unit (one written here,
 /// or imported) joins the group of the same department in the class, so it counts once it is filed.
@@ -99,7 +101,7 @@ public sealed class DepartmentGroup
 /// Building runs the same steps as a class (aggregate, consolidate, synthesize, qualification rules)
 /// on the group's JDs only, with the same prompts: the model never sees which department it is.
 /// </summary>
-public sealed class DepartmentTemplates
+public sealed partial class DepartmentTemplates
 {
     /// <summary>"More than three" JDs (asked 2026-12-10): fewer is too few to tell a department's normal from one position.</summary>
     public const int MinJds = 4;
@@ -130,6 +132,26 @@ public sealed class DepartmentTemplates
         _logger = logger;
     }
 
+    /// <summary>"MED: Int Med Cardiology": a unit named at the head of the department, as UCPath writes Health's.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\s*([A-Za-z]{2,6})\s*:\s*(\S.*)$")]
+    private static partial System.Text.RegularExpressions.Regex UnitPrefix();
+
+    /// <summary>
+    /// A JD's unit and department. Health's departments carry their unit in the name ("MED: Int Med
+    /// Cardiology") while the export's business unit doesn't say so, so a prefix wins: "MED" is
+    /// DVMED. Otherwise the business unit stated, and the department as written.
+    /// </summary>
+    public static (string BusinessUnit, string Department) Split(string businessUnit, string department)
+    {
+        var m = UnitPrefix().Match(department);
+        if (m.Success)
+        {
+            return ("DV" + m.Groups[1].Value.ToUpperInvariant(), m.Groups[2].Value.Trim());
+        }
+
+        return (businessUnit.Trim().ToUpperInvariant(), department.Trim());
+    }
+
     /// <summary>A JD's place in the grouping: enough to count it, never its text.</summary>
     private sealed record Member(int Id, string BusinessUnit, string Department);
 
@@ -154,14 +176,19 @@ public sealed class DepartmentTemplates
         var unstated = new List<(Member M, string Readable, List<string> Words)>();
         foreach (var m in members)
         {
-            var readable = Departments.Readable(m.Department);
-            var words = Departments.Words(readable);
-            if (words.Count == 0 || PersonalInfo.Remove(m.Department).Removed > 0)
+            if (PersonalInfo.Remove(m.Department).Removed > 0)
             {
                 continue;
             }
 
-            var unit = m.BusinessUnit.Trim().ToUpperInvariant();
+            var (unit, department) = Split(m.BusinessUnit, m.Department);
+            var readable = Departments.Readable(department);
+            var words = Departments.Words(readable);
+            if (words.Count == 0)
+            {
+                continue;
+            }
+
             if (unit.Length == 0)
             {
                 unstated.Add((m, readable, words));
@@ -195,9 +222,11 @@ public sealed class DepartmentTemplates
         c.Spellings[readable] = c.Spellings.GetValueOrDefault(readable) + 1;
     }
 
-    private static bool Matches(Cluster c, string businessUnit, string department) =>
-        c.BusinessUnit == businessUnit.Trim().ToUpperInvariant()
-        && Departments.Same(c.Words, Departments.Words(Departments.Readable(department)));
+    private static bool Matches(Cluster c, string businessUnit, string department)
+    {
+        var (unit, name) = Split(businessUnit, department);
+        return c.BusinessUnit == unit && Departments.Same(c.Words, Departments.Words(Departments.Readable(name)));
+    }
 
     /// <summary>
     /// Every group that qualifies, and every template built (whether or not its group still
@@ -438,6 +467,16 @@ public sealed class DepartmentTemplates
         profile.EnvelopeSource = template.EnvelopeSource;
         return profile;
     }
+
+    /// <summary>A class's templates, for its page: by unit (Med first), then department.</summary>
+    public static async Task<List<DepartmentTemplateWire>> ForClassAsync(AppDbContext db, int classProfileId, CancellationToken ct = default) =>
+        [
+            .. (await db.DepartmentTemplates.AsNoTracking().Where(t => t.ClassProfileId == classProfileId).ToListAsync(ct))
+                .OrderBy(t => BusinessUnits.Order(t.BusinessUnit))
+                .ThenBy(t => t.BusinessUnit, StringComparer.Ordinal)
+                .ThenBy(t => t.Department, StringComparer.OrdinalIgnoreCase)
+                .Select(DepartmentTemplateWire.From),
+        ];
 
     /// <summary>A template of this class, or null — a template of another class is never applied.</summary>
     public static Task<DepartmentTemplate?> FindAsync(AppDbContext db, ClassProfile profile, int id, CancellationToken ct = default) =>
