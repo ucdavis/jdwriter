@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 const spelled = {
   active: true,
   code: '005726',
+  grandfathered: false,
   jds: 4,
   latestUnionJdAt: null,
   suggestions: [{ active: true, code: '004464', jds: 2, sameTitle: true, score: 1, title: 'BEH HEALTH PSYCHTRC PROFL 4 HX' }],
@@ -20,6 +21,7 @@ const spelled = {
 const flagged = {
   active: true,
   code: '007300',
+  grandfathered: false,
   jds: 3,
   latestUnionJdAt: '2026-12-10T17:00:00Z',
   suggestions: [],
@@ -94,6 +96,23 @@ describe('confirming new union codes', () => {
       { fromCode: '007300', match: false, toCode: '' },
       { fromCode: '007300', match: true, toCode: '005999' },
     ]);
+  });
+
+  it('says what confirming a grandfathered code does', async () => {
+    serve(
+      review({
+        items: [
+          spelled,
+          { ...spelled, code: '006377', grandfathered: true, title: 'BEH HEALTH PSYCH PROFL 4 HX GF' },
+        ],
+      })
+    );
+    renderRoute({ initialPath: '/backend/standards' });
+
+    const gf = await item('BEH HEALTH PSYCH PROFL 4 HX GF');
+    expect(gf).toHaveTextContent('grandfathered');
+    expect(within(gf).getByTestId('grandfathered-note')).toHaveTextContent('Its employees keep this code');
+    expect(within(await item('BEH HEALTH PSYCHIATRIC PROFL 4')).queryByTestId('grandfathered-note')).toBeNull();
   });
 
   it('offers no dismissal for a class only titled like a union code', async () => {

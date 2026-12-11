@@ -31,6 +31,12 @@ public sealed class UnionSuccessorItem
     public string Title { get; set; } = "";
     public bool Active { get; set; }
 
+    /// <summary>
+    /// A grandfathered (GF) code: its employees keep it, but new JDs go under the union code. Confirming
+    /// hides it from writing and adds its JDs to the union class's envelope; it is not a different job.
+    /// </summary>
+    public bool Grandfathered { get; set; }
+
     /// <summary>Corpus JDs filed under this code.</summary>
     public int Jds { get; set; }
 
@@ -191,7 +197,14 @@ public sealed class UnionSuccessors
             var key = TitleCodeIndex.Pad(t.Code);
             if (!items.TryGetValue(key, out var item))
             {
-                item = new UnionSuccessorItem { Code = t.Code, Title = t.Title, Active = t.IsInUse, Jds = JdsUnder(t.Code) };
+                item = new UnionSuccessorItem
+                {
+                    Code = t.Code,
+                    Title = t.Title,
+                    Active = t.IsInUse,
+                    Grandfathered = TitleCodeIndex.IsGrandfatheredTitle(t.Title),
+                    Jds = JdsUnder(t.Code),
+                };
                 items[key] = item;
             }
 

@@ -60,7 +60,8 @@ export const UnionSuccessorPanel = () => {
           A class shows here when a union code is the same job spelled differently, or when a JD filed
           under it lists a union whose members get their own code — RP, CX, TX, RX, HX or SV. Confirm
           the code that replaces it, then retire the class under &ldquo;Superseded by a union
-          title&rdquo; below so it leaves the class list and its JDs move with it.
+          title&rdquo; below so it leaves the class list and its JDs move with it. A grandfathered (GF)
+          code goes the same way: its employees keep it, but its JDs join the union class&apos;s envelope.
         </p>
       </div>
 
@@ -92,10 +93,18 @@ export const UnionSuccessorPanel = () => {
                 <span className="text-base font-semibold">
                   {item.title} <span className="tnum font-normal text-base-content/70">({item.code})</span>
                 </span>
-                {item.unionJds > 0 ? <Badge tone="red">JDs list {item.units.join(', ')}</Badge> : null}
+                {item.grandfathered ? <Badge tone="teal">grandfathered</Badge> : null}
+                {item.unionJds > 0 && !item.grandfathered ? <Badge tone="red">JDs list {item.units.join(', ')}</Badge> : null}
                 {item.active ? null : <Badge>not active</Badge>}
               </div>
               <div className="mt-0.5 text-sm text-base-content/70 tnum">{evidence(item)}</div>
+              {item.grandfathered ? (
+                <p className="mt-1 text-sm text-base-content/70" data-testid="grandfathered-note">
+                  Its employees keep this code, but new JDs go under the union code. Confirming takes it
+                  out of the list people write from and adds its JDs to the union class&apos;s envelope,
+                  alongside the plain code&apos;s — confirm both.
+                </p>
+              ) : null}
 
               {item.suggestions.length > 0 ? (
                 <ul className="mt-2 space-y-1.5">
