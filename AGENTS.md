@@ -158,6 +158,13 @@ AI request's suggestions, the finished JD's next steps). Write class matches as 
 "most closely matches", never "classifies as". The classifier's verdict notes depart from the POC
 in wording only; `PromptParityTests.Reworded` maps the fixture's words, and the rules stay pinned.
 
+**Supervising where the class can't is out of envelope** (decided 2026-12-22). A real JD that
+answers "supervises: yes" in a class that can't supervise — not a supervisor, manager or executive
+class by its Career Tracks level (or, with no level, its title), or union-represented — is a
+reclassification candidate however well its duties fit, and Admin → Reclassification lists it first
+(`FitService`, `Misfit.SupervisionProblem`). The rule is `Supervision.WhyNot`, the same one the build
+enforces on assembly, so authored JDs never break it; the corpus (exports, Classify, imports) can.
+
 **Problem reports** (decided 2026-10-28): CRU hosts JDWriter and carries its Azure costs, but not
 its support. The footer's "Report a problem" goes to the app's own admins (Admin → Reports), never
 to CRU's help desk. Reports — kind, message, page path (no query string), browser, sender — live in

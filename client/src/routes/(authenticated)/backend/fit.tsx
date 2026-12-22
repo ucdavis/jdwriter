@@ -23,7 +23,9 @@ export const Route = createFileRoute('/(authenticated)/backend/fit')({
 /**
  * The reverse comparison: which real JDs fit their assigned class poorly?
  *
- * These are reclassification candidates. Low coverage is not automatically a wrong
+ * These are reclassification candidates. So is a JD that supervises in a class that can't —
+ * not a supervisor or manager class, or union-represented — however well its duties fit
+ * (decided 2026-12-22); those come first. Low coverage is not automatically a wrong
  * class — genuinely idiosyncratic work looks the same from here — which is why each row
  * offers a suggestion rather than a verdict. A JD that has been dealt with — rewritten to fit, or
  * marked on its own page as belonging — shows as reviewed instead, below the ones still to do.
@@ -47,12 +49,14 @@ function FitContent() {
   const shown = [...open, ...reviewed].slice(0, CAP);
   const totalJds = data?.totalJds ?? 0;
   const threshold = data?.threshold ?? 90;
+  const lowFit = misfits.filter((m) => m.coveredPct !== null && m.coveredPct < threshold).length;
+  const supervising = misfits.filter((m) => m.supervisionProblem).length;
 
   return (
     <>
       <PageHeader
         eyebrow="Admin · goodness of fit"
-        sub={`JDs whose responsibilities fall below ${threshold}% coverage of their assigned class standard. These are the positions most likely mis-slotted — check which class actually fits.`}
+        sub={`JDs whose responsibilities fall below ${threshold}% coverage of their assigned class standard, and JDs that supervise in a class that can't. These are the positions most likely mis-slotted — check which class actually fits.`}
         title="Reclassification"
       />
       <div className="-mt-4 mb-5">
@@ -63,18 +67,24 @@ function FitContent() {
         <Card className="p-5">
           <Eyebrow>Summary</Eyebrow>
           <div className="mt-2 flex items-baseline gap-3">
-            <span className="text-3xl font-bold tnum">{misfits.length}</span>
+            <span className="text-3xl font-bold tnum">{lowFit}</span>
             <span className="text-base text-base-content/70">
               of {totalJds} JDs fit their assigned class below {threshold}% ·{' '}
-              {Math.round((1 - misfits.length / (totalJds || 1)) * 100)}% fit well
+              {Math.round((1 - lowFit / (totalJds || 1)) * 100)}% fit well
             </span>
           </div>
+          {supervising > 0 ? (
+            <p className="mt-1 text-base text-base-content/70" data-testid="fit-supervising">
+              {supervising} JD{supervising === 1 ? '' : 's'} supervise
+              {supervising === 1 ? 's' : ''} in a class that can&apos;t supervise
+            </p>
+          ) : null}
           <p className="mt-1 text-base text-base-content/70" data-testid="fit-progress">
             {open.length} to review · {reviewed.length} reviewed
           </p>
           {misfits.length > CAP ? (
             <p className="mt-1 text-sm text-base-content/70">
-              Showing the {CAP} worst-fitting.
+              Showing the first {CAP}.
             </p>
           ) : null}
         </Card>
@@ -86,7 +96,8 @@ function FitContent() {
           {misfits.length === 0 ? (
             <Card className="p-6">
               <p className="text-base text-base-content/70">
-                Every JD fits its class at ≥{threshold}%. No reclassification candidates.
+                Every JD fits its class at ≥{threshold}%, and none supervises in a class that
+                can&apos;t. No reclassification candidates.
               </p>
             </Card>
           ) : null}
@@ -104,15 +115,16 @@ const MisfitRow = ({ misfit }: { misfit: Misfit }) => {
   const best = matches?.[0];
   const bestIsCurrent = best?.slug === misfit.slug;
 
-  const tone =
-    misfit.coveredPct >= 80 ? 'yellow' : misfit.coveredPct >= 60 ? 'orange' : 'red';
+  const pct = misfit.coveredPct;
+  const tone = pct === null ? 'muted' : pct >= 90 ? 'green' : pct >= 80 ? 'yellow' : pct >= 60 ? 'orange' : 'red';
 
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Badge tone={tone}>{misfit.coveredPct}% fit</Badge>
+            {misfit.supervisionProblem ? <Badge tone="red">Supervises</Badge> : null}
+            <Badge tone={tone}>{pct === null ? 'Fit not measured' : `${pct}% fit`}</Badge>
 
             <Link
               className="truncate text-base font-semibold text-primary hover:underline"
@@ -126,6 +138,11 @@ const MisfitRow = ({ misfit }: { misfit: Misfit }) => {
             Currently: <span className="font-semibold text-base-content">{misfit.classTitle}</span>{' '}
             (code <span className="tnum">{misfit.ucJobCode}</span>)
           </div>
+          {misfit.supervisionProblem ? (
+            <div className="mt-1 text-base text-error" data-testid="supervision-problem">
+              {misfit.supervisionProblem}
+            </div>
+          ) : null}
           {misfit.idiosyncratic.length > 0 ? (
             <div className="mt-1 text-sm text-base-content/70">
               Idiosyncratic work:{' '}
@@ -189,9 +206,20 @@ const MisfitRow = ({ misfit }: { misfit: Misfit }) => {
         <div className="mt-3 rounded-lg border border-base-300 bg-base-200 p-3">
           {bestIsCurrent ? (
             <div className="text-base text-base-content/70">
-              Best fit is still{' '}
-              <span className="font-semibold text-base-content">{misfit.classTitle}</span> —
-              the low coverage is genuinely idiosyncratic work, not a wrong class.
+              {misfit.supervisionProblem ? (
+                <>
+                  By its duties, the best fit is still{' '}
+                  <span className="font-semibold text-base-content">{misfit.classTitle}</span> —
+                  but that class can&apos;t supervise. Either the position supervises and belongs
+                  in a supervisor or manager class, or it leads and its JD should say so.
+                </>
+              ) : (
+                <>
+                  Best fit is still{' '}
+                  <span className="font-semibold text-base-content">{misfit.classTitle}</span> —
+                  the low coverage is genuinely idiosyncratic work, not a wrong class.
+                </>
+              )}
             </div>
           ) : best ? (
             <div className="text-base">

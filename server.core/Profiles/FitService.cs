@@ -24,7 +24,19 @@ public sealed class Misfit
     public string ClassTitle { get; set; } = "";
     public string UcJobCode { get; set; } = "";
     public string SourceFile { get; set; } = "";
-    public double CoveredPct { get; set; }
+
+    /// <summary>
+    /// How much of the JD its class envelope covers, or null when its class has no coverage report:
+    /// a JD can be on the queue for supervising alone.
+    /// </summary>
+    public double? CoveredPct { get; set; }
+
+    /// <summary>
+    /// Set when the JD says the position supervises but its class can't (<see cref="Titles.Supervision.WhyNot"/>):
+    /// the class isn't a supervisor or manager class, or it is union-represented. Out of envelope
+    /// whatever its coverage, so it is on the queue even at 100%.
+    /// </summary>
+    public string? SupervisionProblem { get; set; }
 
     /// <summary>The work this JD does that its class envelope does not account for.</summary>
     public List<IdiosyncraticFunction> Idiosyncratic { get; set; } = [];
@@ -73,6 +85,13 @@ public interface IFitService
 /// Reads the coverage already stored on each profile and recomputes nothing. That is deliberate:
 /// this is a browsing surface over work done at ingest, and recomputing would make opening a list
 /// page cost a corpus scan.
+///
+/// It also lists every JD that supervises in a class that can't (decided 2026-12-22, not in the
+/// POC): a position supervising in a non-supervisory or union-represented class is out of its
+/// class's envelope however well its duties fit, and is a reclassification candidate. The rule is
+/// the build's own (<see cref="Titles.Supervision"/>), so an authored JD can never break it and a
+/// real one is caught here. Finding them reads two columns of the JDs that say they supervise —
+/// a narrow query, not a load of the corpus.
 /// </summary>
 public sealed class FitService : IFitService
 {
@@ -95,7 +114,10 @@ public sealed class FitService : IFitService
             : await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(_db.JdFitReviews, ct);
         var reviewed = reviews.ToDictionary(r => r.SourceFile, StringComparer.Ordinal);
 
-        foreach (var p in await _profiles.GetAllAsync(ct))
+        var profiles = await _profiles.GetAllAsync(ct);
+        var byKey = new Dictionary<(string Slug, string SourceFile), Misfit>();
+
+        foreach (var p in profiles)
         {
             // A profile with no coverage report has not been through ingest's comparison step, so
             // there is nothing to judge it against — skip rather than count it as a perfect fit.
@@ -113,7 +135,7 @@ public sealed class FitService : IFitService
                     continue;
                 }
 
-                misfits.Add(new Misfit
+                var misfit = new Misfit
                 {
                     Slug = p.Slug,
                     ClassTitle = p.Title,
@@ -129,16 +151,102 @@ public sealed class FitService : IFitService
                                && Titles.TitleCodeIndex.Pad(r.UcJobCode) == Titles.TitleCodeIndex.Pad(p.UcJobCode)
                         ? FitReviewInfo.Of(r)
                         : null,
-                });
+                };
+                misfits.Add(misfit);
+                byKey[(p.Slug, jd.SourceFile)] = misfit;
             }
         }
+
+        await AddSupervisionProblemsAsync(profiles, misfits, byKey, reviewed, ct);
 
         return new FitSummary
         {
             TotalJds = totalJds,
-            // Worst fit first: this is a work queue, so the JDs needing attention belong on top.
-            Misfits = misfits.OrderBy(m => m.CoveredPct).ToList(),
+            // A JD that supervises where its class can't is out of envelope by rule, so those come
+            // first; then worst fit first. This is a work queue: what needs attention belongs on top.
+            Misfits = misfits
+                .OrderBy(m => m.SupervisionProblem is null ? 1 : 0)
+                .ThenBy(m => m.CoveredPct ?? double.MaxValue)
+                .ToList(),
             Threshold = threshold,
         };
+    }
+
+    /// <summary>
+    /// Mark the JDs that supervise where their class can't, adding those that fit well enough not
+    /// to be on the queue already. The class's Career Tracks level decides, as on the build.
+    /// </summary>
+    private async Task AddSupervisionProblemsAsync(
+        List<Domain.ClassProfile> profiles,
+        List<Misfit> misfits,
+        Dictionary<(string Slug, string SourceFile), Misfit> byKey,
+        Dictionary<string, Domain.JdFitReview> reviewed,
+        CancellationToken ct)
+    {
+        if (_db is null)
+        {
+            return;
+        }
+
+        var supervising = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            _db.JobDescriptions
+                .Where(j => j.Supervises == true)
+                .Select(j => new { j.SourceFile, j.UcJobCode }),
+            ct);
+        if (supervising.Count == 0)
+        {
+            return;
+        }
+
+        var listing = (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(_db.CtTitles, ct))
+            .GroupBy(c => Titles.TitleCodeIndex.Pad(c.UcJobCode), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var classes = profiles
+            .GroupBy(p => Titles.TitleCodeIndex.Pad(p.UcJobCode), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+
+        foreach (var jd in supervising)
+        {
+            var code = Titles.TitleCodeIndex.Pad(jd.UcJobCode);
+            if (!classes.TryGetValue(code, out var p))
+            {
+                continue;
+            }
+
+            var ctRow = listing.GetValueOrDefault(code);
+            if (Titles.Supervision.WhyNot(p, ctRow) is null)
+            {
+                continue;
+            }
+
+            if (!byKey.TryGetValue((p.Slug, jd.SourceFile), out var misfit))
+            {
+                var coverage = p.Coverage?.PerJd.FirstOrDefault(c => c.SourceFile == jd.SourceFile);
+                misfit = new Misfit
+                {
+                    Slug = p.Slug,
+                    ClassTitle = p.Title,
+                    UcJobCode = p.UcJobCode,
+                    SourceFile = jd.SourceFile,
+                    CoveredPct = coverage?.CoveredPct,
+                    Idiosyncratic = coverage is null
+                        ? []
+                        : coverage.Uncovered
+                            .OrderBy(u => u.Ordinal)
+                            .Select(u => new IdiosyncraticFunction { Name = u.Name, Pct = u.Pct })
+                            .ToList(),
+                    Reviewed = reviewed.TryGetValue(jd.SourceFile, out var r)
+                               && Titles.TitleCodeIndex.Pad(r.UcJobCode) == code
+                        ? FitReviewInfo.Of(r)
+                        : null,
+                };
+                misfits.Add(misfit);
+                byKey[(p.Slug, jd.SourceFile)] = misfit;
+            }
+
+            misfit.SupervisionProblem = Titles.Supervision.IsSupervisory(p.Title, ctRow)
+                ? $"Supervises, but {p.Title} is union-represented ({Titles.BargainingUnits.For(p)}), so its positions can't supervise."
+                : $"Supervises, but {p.Title} isn't a supervisor or manager class, so its positions can lead but not supervise.";
+        }
     }
 }
