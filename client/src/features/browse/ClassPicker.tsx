@@ -60,20 +60,22 @@ export const ClassPicker = ({ classes }: { classes: ClassListItem[] }) => {
               }
               type="button"
             >
+              {/* The site badge sits under the title, with the code, as on Admin → Jobs: beside the
+                  title it squeezed the title into an ellipsis and wrapped itself onto two lines. */}
               <span className="flex min-w-0 flex-col">
-                <span className="flex items-center gap-2">
-                  <span className="truncate text-base font-semibold">{c.title}</span>
+                <span className="truncate text-base font-semibold">{c.title}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/70 tnum">
+                  <span>
+                    Code {c.ucJobCode}
+                    {c.ready
+                      ? c.bargainingUnit
+                        ? ` · ${c.bargainingUnit}`
+                        : ''
+                      : c.family
+                        ? ` · ${c.family}`
+                        : ''}
+                  </span>
                   {c.site ? <SiteBadge site={c.site} /> : null}
-                </span>
-                <span className="text-sm text-base-content/70 tnum">
-                  Code {c.ucJobCode}
-                  {c.ready
-                    ? c.bargainingUnit
-                      ? ` · ${c.bargainingUnit}`
-                      : ''
-                    : c.family
-                      ? ` · ${c.family}`
-                      : ''}
                 </span>
               </span>
               {/* A class you can start needs no badge; one you can't says why it's greyed out. */}

@@ -59,6 +59,8 @@ describe('site classes (Health Center, Student Health Center)', () => {
 
     const hc = (await screen.findByText('Social Work HC Supv 2')).closest('button') as HTMLElement;
     expect(within(hc).getByText('Health Center only')).toBeInTheDocument();
+    // Under the title, beside the code — not squeezing the title into an ellipsis.
+    expect(within(hc).getByText('Health Center only').parentElement).toHaveTextContent(/^Code 006536/);
     const shs = screen.getByText('Clin Lab SHS Supv 2').closest('button') as HTMLElement;
     expect(within(shs).getByText('Student Health Center only')).toBeInTheDocument();
     const lab = screen.getByText('Lab Ast 1').closest('button') as HTMLElement;
