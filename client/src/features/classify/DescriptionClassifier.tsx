@@ -1,5 +1,5 @@
 import { SiteNote } from '@/shared/ui/SiteNote.tsx';
-import { Badge, Card, Eyebrow, Meter, NoPersonalInfo, Note, SlowNote } from '@/shared/ui/primitives.tsx';
+import { Badge, Card, CompensationDecides, Eyebrow, Meter, NoPersonalInfo, Note, SlowNote } from '@/shared/ui/primitives.tsx';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { blockedByFilter, messageOf } from '@/features/browse/NlIntake.tsx';
 import { ProposedCompare } from './ProposedCompare.tsx';
@@ -306,6 +306,9 @@ export const DescriptionClassifier = () => {
               ) : null}
             </div>
             <p className="mt-2.5 text-base">{result.verdictNote}</p>
+            <div className="mt-2">
+              <CompensationDecides lead="These matches are suggestions to help you write." />
+            </div>
             {result.personalInfoRemoved ? (
               <p className="mt-2 text-sm text-base-content/70" data-testid="personal-info-removed">
                 Removed {result.personalInfoRemoved} personal detail

@@ -49,7 +49,7 @@ export const ProposedCompare = ({
         <Badge tone={tone}>{badge}</Badge>
         <span className="text-base text-base-content/70">
           The form proposes <span className="font-semibold text-base-content">{label}</span>
-          {proposed.title ? ` (${proposed.code})` : ''}; this analysis says{' '}
+          {proposed.title ? ` (${proposed.code})` : ''}; this analysis suggests{' '}
           <span className="font-semibold text-base-content">{got}</span>.
         </span>
       </div>

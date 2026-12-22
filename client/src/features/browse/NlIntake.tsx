@@ -1,5 +1,5 @@
 import { SiteNote } from '@/shared/ui/SiteNote.tsx';
-import { Badge, NoPersonalInfo, Note, SlowNote } from '@/shared/ui/primitives.tsx';
+import { Badge, CompensationDecides, NoPersonalInfo, Note, SlowNote } from '@/shared/ui/primitives.tsx';
 import { HttpError } from '@/lib/api.ts';
 import { useIntakeMatch } from '@/queries/authoring.ts';
 import { clearSessionState, setSessionState, useSessionState } from '@/lib/sessionState.ts';
@@ -144,6 +144,7 @@ export const NlIntake = () => {
                   <SiteNote linked={false} site={m.site} siteTwins={m.siteTwins} />
                 </button>
               ))}
+              <CompensationDecides lead="These are suggestions to start from." />
             </div>
           )}
         </div>

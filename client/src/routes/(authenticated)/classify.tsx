@@ -14,7 +14,7 @@ function ClassifyPage() {
       <PageHeader
         back={{ label: 'Start', to: '/' }}
         eyebrow="Classify an existing description"
-        sub="Drop in the description your unit already uses — a Word file, a PDF, or pasted text. AI reads it and matches it to a job class; we'll tell you how confident it is, and show exactly which duties fall inside and outside that class."
+        sub="Drop in the description your unit already uses — a Word file, a PDF, or pasted text. AI reads it and suggests the job class it most resembles; we'll tell you how confident it is, and show which duties fall inside and outside that class. Compensation decides the position's actual classification."
         title="Already have a description?"
       />
       <DescriptionClassifier />

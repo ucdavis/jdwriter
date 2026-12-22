@@ -20,6 +20,8 @@ describe('searches and recommendations persist across pages', () => {
     await user.type(await screen.findByLabelText('Describe the role'), 'Runs lab samples and logs results');
     await user.click(screen.getByRole('button', { name: 'Find matching class' }));
     const suggestion = (await screen.findAllByText(/% match$/))[0].closest('button') as HTMLElement;
+    // Suggestions, not a classification: that is Compensation's.
+    expect(screen.getByTestId('compensation-decides')).toHaveTextContent(/^These are suggestions to start from\. .*Compensation decides/);
     await user.type(screen.getByLabelText('Search job title or code'), 'lab');
 
     await user.click(suggestion);

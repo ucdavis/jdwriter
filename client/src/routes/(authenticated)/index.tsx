@@ -55,8 +55,8 @@ function Home() {
             <Eyebrow>Already have a description?</Eyebrow>
             <p className="mt-1 max-w-xl text-base text-base-content/70">
               Many units already have something written. Drop in the Word file, PDF or
-              Position Description workbook and we&apos;ll match it to a class with a
-              confidence level, a level check, and the duties that fall outside it.
+              Position Description workbook and we&apos;ll suggest the class it most resembles,
+              with a confidence level, a level check, and the duties that fall outside it.
             </p>
           </div>
           <Link className="btn btn-primary shrink-0" to="/classify">

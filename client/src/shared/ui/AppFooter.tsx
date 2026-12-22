@@ -1,4 +1,5 @@
 import { asset } from '@/lib/basePath.ts';
+import { COMPENSATION_DECIDES } from './primitives.tsx';
 import { ReportProblem } from './ReportProblem.tsx';
 
 /**
@@ -32,6 +33,9 @@ export const AppFooter = () => (
           src={asset('caes.svg')}
         />
       </a>
+      <p className="max-w-xl text-center text-sm text-base-content/70" data-testid="footer-compensation">
+        {COMPENSATION_DECIDES}
+      </p>
       <p className="text-base text-base-content/70">
         Created in association with{' '}
         <a
