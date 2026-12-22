@@ -491,12 +491,18 @@ export type CoverageCheckRequest = { envelope: JobEnvelope; slug: string };
 
 export type Misfit = {
   classTitle: string;
-  coveredPct: number;
+  /** Null when its class has no coverage report: a JD can be on the queue for supervising alone. */
+  coveredPct: number | null;
   idiosyncratic: Array<{ name: string; pct: number }>;
   /** Set when an admin reviewed it and found it belongs in this class. */
   reviewed?: FitReview | null;
   slug: string;
   sourceFile: string;
+  /**
+   * Set when the JD supervises but its class can't (not a supervisor or manager class, or
+   * union-represented): out of envelope whatever its coverage.
+   */
+  supervisionProblem?: string | null;
   ucJobCode: string;
 };
 

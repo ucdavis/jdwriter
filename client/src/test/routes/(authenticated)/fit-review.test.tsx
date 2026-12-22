@@ -96,3 +96,42 @@ describe('reclassification: reviewed JDs', () => {
     ]);
   });
 });
+
+describe('reclassification: supervising where the class cannot', () => {
+  setupRouteTest();
+
+  it('flags a JD that supervises in a non-supervisory class, even at full fit, and counts it apart from low fit', async () => {
+    testServer.use(
+      http.get('/api/fit/misfits', () =>
+        HttpResponse.json({
+          misfits: [
+            misfit({
+              coveredPct: 100,
+              idiosyncratic: [],
+              sourceFile: 'import/supervises000000',
+              supervisionProblem: "Supervises, but Lab Ast 1 isn't a supervisor or manager class, so its positions can lead but not supervise.",
+            }),
+            misfit({ coveredPct: null, idiosyncratic: [], sourceFile: 'import/unmeasured00000', supervisionProblem: 'Supervises, but no.' }),
+            misfit({ coveredPct: 50, sourceFile: 'import/lowfit0000000000' }),
+          ],
+          threshold: 90,
+          totalJds: 10,
+        })
+      )
+    );
+    renderRoute({ initialPath: '/backend/fit' });
+
+    expect(await screen.findByTestId('fit-supervising')).toHaveTextContent("2 JDs supervise in a class that can't supervise");
+    // Only the JD below the threshold counts as low fit.
+    expect(screen.getByText('of 10 JDs fit their assigned class below 90% · 90% fit well', { exact: false })).toBeInTheDocument();
+
+    const problems = screen.getAllByTestId('supervision-problem');
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toHaveTextContent("Lab Ast 1 isn't a supervisor or manager class");
+    expect(screen.getAllByText('Supervises')).toHaveLength(2);
+    expect(screen.getByText('100% fit')).toBeInTheDocument();
+    expect(screen.getByText('Fit not measured')).toBeInTheDocument();
+    // Each can still be matched to a better class or rewritten.
+    expect(screen.getAllByRole('button', { name: 'Suggest class' })).toHaveLength(3);
+  });
+});

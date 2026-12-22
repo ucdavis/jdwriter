@@ -255,14 +255,18 @@ an edit is safe to make, which can only be answered before it is saved.
 ```
 
 ### `GET /api/fit/misfits?threshold=90` — Admin
-The cross-class review list: real JDs that fit their assigned class poorly. Reads the coverage
-already stored on each profile — nothing is recomputed, and no model is called.
+The cross-class review list: real JDs that fit their assigned class poorly, and real JDs that
+supervise in a class that can't (not a supervisor or manager class, or union-represented), whatever
+their fit. Reads the coverage already stored on each profile and the JDs' own Supervises answer —
+nothing is recomputed, and no model is called.
 
 ```ts
 { totalJds: number; threshold: number;
   misfits: Array<{ slug: string; classTitle: string; ucJobCode: string; sourceFile: string;
-                   coveredPct: number;
-                   idiosyncratic: Array<{ name: string; pct: number }> }> }   // worst fit first
+                   coveredPct: number | null;           // null: the class has no coverage report
+                   supervisionProblem: string | null;   // why it can't supervise there, or null
+                   idiosyncratic: Array<{ name: string; pct: number }> }> }
+// supervising problems first, then worst fit first
 ```
 
 ### `POST /api/fit/suggest` — Admin

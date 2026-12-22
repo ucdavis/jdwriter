@@ -209,4 +209,126 @@ public class FitServiceTests
         summary.Misfits.Single(m => m.SourceFile == "a.HTML").Reviewed.Should().BeEquivalentTo(new { By = "An Admin", Note = "Specialized, but this class." });
         summary.Misfits.Single(m => m.SourceFile == "b.HTML").Reviewed.Should().BeNull();
     }
+    // ------------------------------------------------- supervising where the class can't (2026-12-22)
+
+    private static Server.Core.Data.AppDbContext Db() =>
+        new(new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<Server.Core.Data.AppDbContext>()
+            .UseInMemoryDatabase($"fit_sup_{Guid.NewGuid():N}").Options);
+
+    private static JobDescription Jd(string file, string code, bool? supervises) =>
+        new() { SourceFile = file, UcJobCode = code, Supervises = supervises };
+
+    [Fact]
+    public async Task A_JD_that_supervises_in_a_class_that_cannot_is_on_the_queue_however_well_it_fits()
+    {
+        var repo = new FakeRepo
+        {
+            Profiles =
+            [
+                Profile("lab", "Lab Ast 1", "009605", ("sup.HTML", 100, []), ("plain.HTML", 100, [])),
+            ],
+        };
+        await using var db = Db();
+        db.JobDescriptions.AddRange(Jd("sup.HTML", "009605", true), Jd("plain.HTML", "009605", false));
+        await db.SaveChangesAsync();
+
+        var summary = await new FitService(repo, db).GetMisfitsAsync();
+
+        var flagged = summary.Misfits.Should().ContainSingle().Subject;
+        flagged.SourceFile.Should().Be("sup.HTML");
+        flagged.CoveredPct.Should().Be(100);
+        flagged.SupervisionProblem.Should().Be(
+            "Supervises, but Lab Ast 1 isn't a supervisor or manager class, so its positions can lead but not supervise.");
+    }
+
+    [Fact]
+    public async Task Supervising_is_fine_in_a_supervisor_class_and_not_in_a_represented_one()
+    {
+        var repo = new FakeRepo
+        {
+            Profiles =
+            [
+                Profile("supv", "Lab Supv 2", "009601", ("supv.HTML", 100, [])),
+                Profile("supv-cx", "Lab Supv 2 CX", "009602", ("supv-cx.HTML", 100, [])),
+            ],
+        };
+        await using var db = Db();
+        db.JobDescriptions.AddRange(Jd("supv.HTML", "009601", true), Jd("supv-cx.HTML", "009602", true));
+        await db.SaveChangesAsync();
+
+        var summary = await new FitService(repo, db).GetMisfitsAsync();
+
+        summary.Misfits.Should().ContainSingle().Which.SupervisionProblem.Should().Be(
+            "Supervises, but Lab Supv 2 CX is union-represented (CX), so its positions can't supervise.");
+    }
+
+    [Fact]
+    public async Task The_Career_Tracks_level_decides_what_a_title_does_not_say()
+    {
+        // "Health Sciences Adm 4" is a manager (M4) though its title never says so; a P3 analyst
+        // whose title has no level word is not.
+        var repo = new FakeRepo
+        {
+            Profiles =
+            [
+                Profile("hs", "Health Sciences Adm 4", "8155", ("hs.HTML", 100, [])),
+                Profile("an", "Bus Sys Anl 3", "7302", ("an.HTML", 100, [])),
+            ],
+        };
+        await using var db = Db();
+        db.JobDescriptions.AddRange(Jd("hs.HTML", "008155", true), Jd("an.HTML", "007302", true));
+        db.CtTitles.AddRange(
+            new CtTitle { UcJobCode = "008155", LevelCode = "M4" },
+            new CtTitle { UcJobCode = "007302", LevelCode = "P3" });
+        await db.SaveChangesAsync();
+
+        var summary = await new FitService(repo, db).GetMisfitsAsync();
+
+        summary.Misfits.Should().ContainSingle().Which.SourceFile.Should().Be("an.HTML");
+    }
+
+    [Fact]
+    public async Task A_low_fit_JD_that_also_supervises_is_one_row_and_supervising_comes_first()
+    {
+        var repo = new FakeRepo
+        {
+            Profiles =
+            [
+                Profile("lab", "Lab Ast 1", "009605",
+                    ("worst.HTML", 10, []),
+                    ("both.HTML", 60, [("Supervising students", 40)])),
+            ],
+            // A class with no coverage report: its supervising JD is still flagged, fit unmeasured.
+        };
+        repo.Profiles.Add(Profile("new", "Farm Laborer", "008543"));
+        await using var db = Db();
+        db.JobDescriptions.AddRange(
+            Jd("worst.HTML", "009605", false),
+            Jd("both.HTML", "009605", true),
+            Jd("unmeasured.HTML", "008543", true));
+        await db.SaveChangesAsync();
+
+        var summary = await new FitService(repo, db).GetMisfitsAsync();
+
+        summary.Misfits.Select(m => m.SourceFile).Should().Equal("both.HTML", "unmeasured.HTML", "worst.HTML");
+        var both = summary.Misfits[0];
+        both.CoveredPct.Should().Be(60);
+        both.Idiosyncratic.Select(u => u.Name).Should().Equal("Supervising students");
+        summary.Misfits[1].CoveredPct.Should().BeNull();
+        summary.Misfits[2].SupervisionProblem.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_supervising_JD_reviewed_as_belonging_shows_as_reviewed()
+    {
+        var repo = new FakeRepo { Profiles = [Profile("lab", "Lab Ast 1", "009605", ("sup.HTML", 100, []))] };
+        await using var db = Db();
+        db.JobDescriptions.Add(Jd("sup.HTML", "009605", true));
+        db.JdFitReviews.Add(new JdFitReview { SourceFile = "sup.HTML", UcJobCode = "9605", ReviewedByName = "An Admin", ReviewedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+
+        var summary = await new FitService(repo, db).GetMisfitsAsync();
+
+        summary.Misfits.Should().ContainSingle().Which.Reviewed.Should().NotBeNull();
+    }
 }
