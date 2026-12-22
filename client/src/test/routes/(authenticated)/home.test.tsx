@@ -1,7 +1,17 @@
 import { renderRoute, setupRouteTest } from '@/test/renderRoute.tsx';
 import { screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import '@/test/mswUtils.ts';
+import { testServer } from '@/test/mswUtils.ts';
+
+/** A class list row, numbered so the list's order is its index. */
+const classRow = (i: number, ready: boolean) => ({
+  ready,
+  site: null,
+  slug: `c-${i}`,
+  title: `Class ${String(i).padStart(3, '0')}`,
+  ucJobCode: String(100_000 + i),
+});
 
 describe('home', () => {
   setupRouteTest();
@@ -37,6 +47,28 @@ describe('home', () => {
     expect(await screen.findByText('Select the job class below to start.')).toBeInTheDocument();
     expect(screen.queryByText(/awaiting ingestion/)).not.toBeInTheDocument();
     expect(await screen.findByTestId('classes-available')).toHaveTextContent(/^\d[\d,]* class(es)? available$/);
+  });
+
+  it('counts the rows past the list limit by the classes you can work from', async () => {
+    // 250 titles: the list shows 200. Of the 50 left over, 20 are available.
+    const classes = Array.from({ length: 250 }, (_, i) => classRow(i, i < 180 || i >= 230));
+    testServer.use(http.get('/api/classes', () => HttpResponse.json({ classes })));
+    renderRoute({ initialPath: '/' });
+
+    expect(await screen.findByTestId('classes-hidden')).toHaveTextContent(
+      '+20 more available classes — refine your search to narrow the list.'
+    );
+    expect(screen.getByTestId('classes-available')).toHaveTextContent('200 classes available');
+  });
+
+  it('asks for a narrower search, without a count, when only titles not available yet are past the limit', async () => {
+    const classes = Array.from({ length: 210 }, (_, i) => classRow(i, i < 200));
+    testServer.use(http.get('/api/classes', () => HttpResponse.json({ classes })));
+    renderRoute({ initialPath: '/' });
+
+    expect(await screen.findByTestId('classes-hidden')).toHaveTextContent(
+      /^Refine your search to see the rest of the list\.$/
+    );
   });
 
   it('disables classes that have no ingested profile', async () => {

@@ -26,6 +26,9 @@ export const ClassPicker = ({ classes }: { classes: ClassListItem[] }) => {
   const shown = filtered.slice(0, CAP);
   const available = classes.filter((c) => c.ready).length;
   const hidden = filtered.length - shown.length;
+  // Counted by what can be worked from: a title greyed out as not available yet is no reason to
+  // keep searching.
+  const hiddenAvailable = filtered.slice(CAP).filter((c) => c.ready).length;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -83,9 +86,10 @@ export const ClassPicker = ({ classes }: { classes: ClassListItem[] }) => {
             </button>
           ))}
           {hidden > 0 ? (
-            <div className="px-3 py-2.5 text-center text-sm text-base-content/70">
-              +{hidden.toLocaleString()} more in-use titles — refine your search to narrow
-              the list.
+            <div className="px-3 py-2.5 text-center text-sm text-base-content/70" data-testid="classes-hidden">
+              {hiddenAvailable > 0
+                ? `+${hiddenAvailable.toLocaleString()} more available class${hiddenAvailable === 1 ? '' : 'es'} — refine your search to narrow the list.`
+                : 'Refine your search to see the rest of the list.'}
             </div>
           ) : null}
           {filtered.length === 0 ? (
