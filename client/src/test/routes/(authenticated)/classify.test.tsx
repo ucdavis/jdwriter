@@ -29,6 +29,10 @@ describe('classify', () => {
     expect(screen.getByText('Other classes considered')).toBeInTheDocument();
     // The person is told their submission was kept, and where.
     expect(screen.getByTestId('filed-under')).toHaveTextContent(/saved to the corpus for job code 006256/);
+    // A match is a suggestion: Compensation classifies the position, not JDWriter.
+    expect(screen.getByTestId('compensation-decides')).toHaveTextContent(
+      /^These matches are suggestions to help you write\. JDWriter helps you write a job description\. It does not classify positions: Compensation decides/
+    );
   });
 
   it('says when personal details were removed, and stays quiet when none were', async () => {
@@ -78,7 +82,9 @@ describe('classify', () => {
     expect(note).toHaveTextContent(/Please leave out personal information, such as names, employee IDs, emails or phone numbers\./);
     // What the server's check removes from it, before it is sent.
     expect(note).toHaveTextContent(/Any we can recognize — names in fields such as Employee Name, Incumbent or Reports to, .* — are removed before anything is sent\.$/);
-    expect(screen.getByText(/AI reads it and matches it to a job class/)).toBeInTheDocument();
+    expect(screen.getByText(/AI reads it and suggests the job class it most resembles/)).toHaveTextContent(
+      /Compensation decides the position's actual classification\.$/
+    );
   });
 
   it('reads a dropped file into the box WITHOUT classifying it', async () => {

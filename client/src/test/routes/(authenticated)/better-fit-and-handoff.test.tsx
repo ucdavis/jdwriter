@@ -165,6 +165,7 @@ describe('a finished JD', () => {
     // AggieService is the one way in, for everyone: no email address.
     expect(steps).not.toHaveTextContent('@');
     expect(steps).toHaveTextContent('a vacancy request form, then classification by Compensation, then recruitment');
+    expect(steps).toHaveTextContent('The class you wrote this under is your proposal: Compensation decides how the position is classified.');
     expect(steps).toHaveTextContent('Your Service Channel representative will reach out through AggieService');
     expect(steps).not.toHaveTextContent('Workforce Management');
   });

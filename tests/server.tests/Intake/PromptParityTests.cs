@@ -563,7 +563,20 @@ public class PromptParityTests
 
             var (verdict, note) = DescriptionClassifier.Judge(matches);
             verdict.Should().Be(c.Expected.Verdict, "{0}", c.Why);
-            note.Should().Be(c.Expected.VerdictNote, "{0}", c.Why);
+            note.Should().Be(Reworded(c.Expected.VerdictNote), "{0}", c.Why);
         }
     }
+
+    /// <summary>
+    /// The reference's verdict notes in JDWriter's words (decided 2026-12-22): JDWriter suggests a
+    /// class and Compensation classifies the position, so no note says a description "classifies as"
+    /// a class or that the reader is the one classifying. Only the words change; which verdict,
+    /// which classes and which percentage are still the fixture's, exactly.
+    /// </summary>
+    private static string Reworded(string note) => note
+        .Replace("route it to a classification analyst.", "Compensation will decide where it belongs.")
+        .Replace("The choice will turn on level and scope — compare both before deciding.",
+            "Which fits better turns on level and scope — compare both as you write.")
+        .Replace("Check the neighboring level before classifying.", "Look at the neighboring level too.")
+        .Replace("This description classifies as ", "This description most closely matches ");
 }

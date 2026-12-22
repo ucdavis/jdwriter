@@ -125,6 +125,25 @@ export const NoPersonalInfo = ({ lead, removed }: { lead: string; removed?: 'bef
 );
 
 /**
+ * JDWriter helps people write job descriptions; it is not the authority on classification
+ * (decided 2026-12-22). Compensation decides how every position is classified and what qualifies
+ * for a class, so the footer says so on every page, and so does every place that suggests a class.
+ */
+export const COMPENSATION_DECIDES =
+  'JDWriter helps you write a job description. It does not classify positions: Compensation decides how every position is classified, including whether the work qualifies for a class.';
+
+/**
+ * Beside a suggested class (Classify, the AI request). Quiet grey text, like NoPersonalInfo: it
+ * sets expectations rather than warning. `lead` says what the suggestion is.
+ */
+export const CompensationDecides = ({ lead }: { lead?: string }) => (
+  <p className="text-sm text-base-content/70" data-testid="compensation-decides">
+    {lead ? `${lead} ` : ''}
+    {COMPENSATION_DECIDES}
+  </p>
+);
+
+/**
  * Eyebrow + bold title page header, with an optional back link. Sits below the brand
  * bar rather than inside it, as in the POC.
  */

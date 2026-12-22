@@ -491,6 +491,11 @@ public sealed partial class DescriptionClassifier : IDescriptionClassifier
     /// The verdict is what an HR reviewer actually acts on, so it is decided by RULES here rather
     /// than by the model: a close call between two classes and a confident single match need
     /// different handling, and the thresholds should be inspectable.
+    ///
+    /// DELIBERATE DIVERGENCE in wording only (decided 2026-12-22): JDWriter suggests a class,
+    /// Compensation classifies the position, so no note says a description "classifies as" a class
+    /// or that the reader is the one classifying. The rules and thresholds are the reference's
+    /// unchanged; PromptParityTests.Verdicts_match maps the reference's notes onto these words.
     /// </summary>
     public static (string Verdict, string VerdictNote) Judge(List<ClassificationMatch> matches)
     {
@@ -500,7 +505,7 @@ public sealed partial class DescriptionClassifier : IDescriptionClassifier
         if (top is null || top.Confidence < 45)
         {
             return ("weak",
-                "No class fits this description well. It may span two classes, or belong to one not yet ingested — route it to a classification analyst.");
+                "No class fits this description well. It may span two classes, or belong to one not yet ingested — Compensation will decide where it belongs.");
         }
 
         // Checked BEFORE level mismatch, matching the reference: when two classes are this close,
@@ -508,20 +513,20 @@ public sealed partial class DescriptionClassifier : IDescriptionClassifier
         if (second is not null && top.Confidence - second.Confidence < 10)
         {
             return ("close-call",
-                $"This description sits between {top.Title} and {second.Title}. The choice will turn on level and scope — compare both before deciding.");
+                $"This description sits between {top.Title} and {second.Title}. Which fits better turns on level and scope — compare both as you write.");
         }
 
         if (top.LevelFit == "above" || top.LevelFit == "below")
         {
             return ("level-mismatch",
-                $"The work looks like {top.Title}, but the described scope reads {top.LevelFit} that class's level. Check the neighboring level before classifying.");
+                $"The work looks like {top.Title}, but the described scope reads {top.LevelFit} that class's level. Look at the neighboring level too.");
         }
 
         var tail = top.CoveredPct < 100
             ? $", with {100 - top.CoveredPct}% of its stated time outside the class envelope."
             : ".";
 
-        return ("clear", $"This description classifies as {top.Title}{tail}");
+        return ("clear", $"This description most closely matches {top.Title}{tail}");
     }
 
     // ------------------------------------------------------------- classification

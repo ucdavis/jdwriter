@@ -150,6 +150,14 @@ envelope when the request names it (`BuildRequest.DepartmentTemplateId`); a temp
 class is refused, never swapped for the class's. The envelope is kept as JSON and cleaned of
 personal details on save like any other envelope. Not carried in an environment package.
 
+**JDWriter suggests; Compensation classifies** (decided 2026-12-22). JDWriter helps people write
+job descriptions. It is not the authority on how a position is classified or what qualifies for a
+class: Compensation decides that for every position. The footer says so on every page
+(`COMPENSATION_DECIDES`), and so does every place that suggests a class (Classify's results, the
+AI request's suggestions, the finished JD's next steps). Write class matches as suggestions —
+"most closely matches", never "classifies as". The classifier's verdict notes depart from the POC
+in wording only; `PromptParityTests.Reworded` maps the fixture's words, and the rules stay pinned.
+
 **Problem reports** (decided 2026-10-28): CRU hosts JDWriter and carries its Azure costs, but not
 its support. The footer's "Report a problem" goes to the app's own admins (Admin → Reports), never
 to CRU's help desk. Reports — kind, message, page path (no query string), browser, sender — live in

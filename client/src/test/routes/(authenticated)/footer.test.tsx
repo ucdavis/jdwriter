@@ -26,6 +26,15 @@ describe('app footer', () => {
     expect(within(footer).getByRole('button', { name: 'Report a problem' })).toBeInTheDocument();
   });
 
+  it('says on every page that Compensation, not JDWriter, classifies positions', async () => {
+    renderRoute({ initialPath: '/' });
+
+    const footer = await screen.findByRole('contentinfo');
+    expect(within(footer).getByTestId('footer-compensation')).toHaveTextContent(
+      'JDWriter helps you write a job description. It does not classify positions: Compensation decides how every position is classified, including whether the work qualifies for a class.'
+    );
+  });
+
   it('sends a report with the page it came from, and thanks the sender', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];

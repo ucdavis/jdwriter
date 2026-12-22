@@ -50,7 +50,8 @@ export const NextSteps = ({ result }: { result: AssembledJd }) => {
         </Step>
         <Step n={4} title="What happens next">
           The process today is a vacancy request form, then classification by Compensation, then
-          recruitment. Your Service Channel representative will reach out through AggieService with any
+          recruitment. The class you wrote this under is your proposal: Compensation decides how the
+          position is classified. Your Service Channel representative will reach out through AggieService with any
           questions.
         </Step>
       </ol>
